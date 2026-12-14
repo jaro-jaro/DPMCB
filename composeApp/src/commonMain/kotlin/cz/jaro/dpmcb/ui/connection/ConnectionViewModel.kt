@@ -3,6 +3,7 @@ package cz.jaro.dpmcb.ui.connection
 import androidx.lifecycle.ViewModel
 import cz.jaro.dpmcb.data.CommonConnectionSearcher
 import cz.jaro.dpmcb.data.Logger
+import cz.jaro.dpmcb.data.OnlineRepository
 import cz.jaro.dpmcb.data.SpojeRepository
 import cz.jaro.dpmcb.data.entities.BusName
 import cz.jaro.dpmcb.data.entities.Platform
@@ -36,6 +37,7 @@ import kotlin.time.ExperimentalTime
 
 class ConnectionViewModel(
     private val repo: SpojeRepository,
+    private val onlineRepo: OnlineRepository,
     args: Route.Connection,
 ) : ViewModel(), Logger by repo {
     lateinit var navigator: Navigator
@@ -102,6 +104,7 @@ class ConnectionViewModel(
                     destination = end.name,
                     datetime = start.departure!!.atDate(first.date),
                     repo = repo,
+                    onlineRepo = onlineRepo,
                 )
             }.filterNotNull().first()
         }
@@ -167,8 +170,8 @@ class ConnectionViewModel(
             datetimeOverride = bus.departure.atDate(bus.date),
         )
         searched.collect {
-            if (it != null)
-                addConnection(newPage, parentCoordinates, it.toConnectionDefinition())
+            if (it.value != null)
+                addConnection(newPage, parentCoordinates, it.value!!.toConnectionDefinition())
         }
     }
 

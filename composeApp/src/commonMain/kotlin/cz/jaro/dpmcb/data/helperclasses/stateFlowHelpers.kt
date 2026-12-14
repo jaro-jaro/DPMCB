@@ -14,8 +14,8 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flattenMerge
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.stateIn
 import kotlin.jvm.JvmName
 
@@ -105,6 +105,21 @@ fun <T1, T2, T3, T4, T5, R> combineStates(
     transform: (T1, T2, T3, T4, T5) -> R,
 ): StateFlow<R> = combine(flow, flow2, flow3, flow4, flow5, transform)
     .stateIn(coroutineScope, sharingStarted, transform(flow.value, flow2.value, flow3.value, flow4.value, flow5.value))
+
+@Suppress("UNCHECKED_CAST")
+fun <T, R> Iterable<StateFlow<T>>.combineAllStates(
+    coroutineScope: CoroutineScope,
+    sharingStarted: SharingStarted = SharingStarted.Eagerly,
+    transform: (List<T>) -> R,
+) = combine(this as Iterable<StateFlow<Any?>>) { transform((it as Array<T>).toList()) }
+        .stateIn(coroutineScope, sharingStarted, transform(map { it.value }))
+
+@Suppress("UNCHECKED_CAST")
+fun <T> Iterable<StateFlow<T>>.combineAllStates(
+    coroutineScope: CoroutineScope,
+    sharingStarted: SharingStarted = SharingStarted.Eagerly,
+) = combine(this as Iterable<StateFlow<Any?>>) { (it as Array<T>).toList() }
+    .stateIn(coroutineScope, sharingStarted, map { it.value })
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 fun <T> StateFlow<StateFlow<T>>.flattenMergeStates(

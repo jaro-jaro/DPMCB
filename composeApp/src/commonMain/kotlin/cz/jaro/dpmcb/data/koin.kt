@@ -54,8 +54,8 @@ val commonModule = module(true) {
     factory { SettingsViewModel(get(), get(), get()) }
     factory { TimetableViewModel(get(), it.get()) }
     factory { ConnectionSearchViewModel(get(), get(), it.get()) }
-    factory { ConnectionResultsViewModel(get(), it.get()) }
-    factory { ConnectionViewModel(get(), it.get()) }
+    factory { ConnectionResultsViewModel(get(), get(), it.get()) }
+    factory { ConnectionViewModel(get(), get(), it.get()) }
     single { createDatabase(get()) }
     single { get<Database>().spojeQueries }
     single<SpojeDataSource> { SpojeDataSourceImpl(get(), get()) }

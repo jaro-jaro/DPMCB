@@ -16,7 +16,6 @@ import cz.jaro.dpmcb.data.helperclasses.middleDestination
 import cz.jaro.dpmcb.data.helperclasses.stateInViewModel
 import cz.jaro.dpmcb.data.helperclasses.timeHere
 import cz.jaro.dpmcb.data.helperclasses.todayHere
-import cz.jaro.dpmcb.data.jikord.OnlineConn
 import cz.jaro.dpmcb.ui.common.generateRouteWithArgs
 import cz.jaro.dpmcb.ui.main.Navigator
 import cz.jaro.dpmcb.ui.main.Route
@@ -86,10 +85,10 @@ class NowRunningViewModel(
     }
 
     private val onlineList = onlineRepo.nowRunningBuses().combine(repo.vehicleNumbersOnSequences) { onlineConns, vehicles ->
-        val buses = repo.nowRunningBusDetails(onlineConns.map(OnlineConn::name), SystemClock.todayHere())
+        val buses = repo.nowRunningBusDetails(onlineConns.keys, SystemClock.todayHere())
         onlineConns
-            .mapNotNull { onlineConn ->
-                val bus = buses[onlineConn.name] ?: return@mapNotNull null
+            .mapNotNull { (name, onlineConn) ->
+                val bus = buses[name] ?: return@mapNotNull null
                 val indexOnLine = bus.stops.indexOfLast { it.time == onlineConn.nextStop }
                 val vehicle = vehicles[SystemClock.todayHere()]?.get(bus.sequence)
                 RunningConnPlus(

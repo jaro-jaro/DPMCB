@@ -139,3 +139,5 @@ fun DayOfWeek.cz() = when (this) {
     DayOfWeek.SATURDAY -> "sobotu"
     DayOfWeek.SUNDAY -> "neděli"
 }
+
+fun Duration?.orZero() = this ?: Duration.ZERO

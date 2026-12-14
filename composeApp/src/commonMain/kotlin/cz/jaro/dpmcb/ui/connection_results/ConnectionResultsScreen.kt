@@ -77,8 +77,11 @@ import cz.jaro.dpmcb.data.entities.toShortLine
 import cz.jaro.dpmcb.data.helperclasses.Offset
 import cz.jaro.dpmcb.data.helperclasses.asString
 import cz.jaro.dpmcb.data.helperclasses.asStringDM
+import cz.jaro.dpmcb.data.helperclasses.colorOfDelayText
 import cz.jaro.dpmcb.data.helperclasses.minus
 import cz.jaro.dpmcb.data.helperclasses.nowFlow
+import cz.jaro.dpmcb.data.helperclasses.orZero
+import cz.jaro.dpmcb.data.helperclasses.plus
 import cz.jaro.dpmcb.data.helperclasses.rowItem
 import cz.jaro.dpmcb.data.viewModel
 import cz.jaro.dpmcb.ui.common.IconWithTooltip
@@ -277,8 +280,8 @@ private fun ConnectionResult.ResultDetail() {
             Modifier.fillMaxHeight(),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Text("${departure.time}")
-            Text("${arrival.time}")
+            Text("${(departure + departureDelay.orZero()).time}", color = colorOfDelayText(departureDelay))
+            Text("${(arrival + arrivalDelay.orZero()).time}", color = colorOfDelayText(departureDelay))
         }
         Line(transferRowHeight)
         Column(Modifier.weight(1F)) {

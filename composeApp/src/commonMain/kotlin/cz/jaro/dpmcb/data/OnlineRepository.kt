@@ -1,6 +1,5 @@
 package cz.jaro.dpmcb.data
 
-//import com.fleeksoft.ksoup.Ksoup
 import com.fleeksoft.ksoup.Ksoup
 import cz.jaro.dpmcb.data.entities.BusName
 import cz.jaro.dpmcb.data.entities.bus
@@ -71,8 +70,9 @@ class OnlineRepository(
                 it.cn?.startsWith("325") == true
             }
             ?.map { it.toOnlineConn() }
-            ?: emptyList()
-        else emptyList()
+            ?.associateBy { it.name }
+            ?: emptyMap()
+        else emptyMap()
 
     private val timetableFlowMap: MutableMap<BusName, SharedFlow<OnlineTimetable?>> = mutableMapOf()
 
@@ -130,7 +130,7 @@ class OnlineRepository(
             }
         else null
 
-    private val connsFlow: SharedFlow<List<OnlineConn>> = ::getAllConns
+    private val connsFlow: SharedFlow<Map<BusName, OnlineConn>> = ::getAllConns
         .asRepeatingFlow(5.seconds)
         .flowOn(Dispatchers.IO)
         .shareIn(
@@ -145,8 +145,8 @@ class OnlineRepository(
         connsFlow.onEach { conns ->
             val date = SystemClock.todayHere()
             val vehiclesPerBus = conns
-                .filter { it.vehicle != null }
-                .associate { it.name to it.vehicle!! }
+                .mapValues { it.value.vehicle }
+                .filterValues { it != null }
                 .filterKeys { it !in pushed }
             val sequencePerBus = repo.seqOfConns(vehiclesPerBus.keys, date)
             try {
@@ -195,7 +195,5 @@ class OnlineRepository(
             onlineConn to timetable
         }
 
-    fun onlineBus(name: BusName) = nowRunningBuses().map { it.onlineBus(name) }
+    fun onlineBus(name: BusName) = nowRunningBuses().map { it[name] }
 }
-
-fun List<OnlineConn>.onlineBus(name: BusName) = find { it.name == name }

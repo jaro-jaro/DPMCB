@@ -4,25 +4,42 @@ import cz.jaro.dpmcb.data.entities.BusName
 import cz.jaro.dpmcb.data.entities.Platform
 import cz.jaro.dpmcb.data.entities.StopName
 import cz.jaro.dpmcb.data.entities.types.VehicleType
+import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.PriorityQueue
+import cz.jaro.dpmcb.data.helperclasses.combineAllStates
 import cz.jaro.dpmcb.data.helperclasses.dayPeriod
+import cz.jaro.dpmcb.data.helperclasses.mapState
 import cz.jaro.dpmcb.data.helperclasses.minus
+import cz.jaro.dpmcb.data.helperclasses.orZero
+import cz.jaro.dpmcb.data.helperclasses.plus
+import cz.jaro.dpmcb.data.helperclasses.toDelay
+import cz.jaro.dpmcb.data.jikord.OnlineConn
 import cz.jaro.dpmcb.data.realtions.StopType
 import cz.jaro.dpmcb.data.realtions.canGetOff
 import cz.jaro.dpmcb.data.realtions.canGetOn
 import cz.jaro.dpmcb.data.realtions.connection.GraphBus
 import cz.jaro.dpmcb.data.realtions.connection.StopNameTime
 import cz.jaro.dpmcb.data.realtions.invoke
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
@@ -74,6 +91,7 @@ data class ConnectionPart(
     val departureIndexOnBus: Int,
     val departurePlatform: Platform?,
     val bus: BusName,
+    val delay: Duration?,
     val vehicleType: VehicleType?,
     val date: LocalDate,
     val arrivalTime: LocalTime,
@@ -88,19 +106,21 @@ data class ConnectionPart(
 
 private data class SearchTableRow(
     val cameFrom: StopName?,
-    val arrivalTime: LocalTime,
+    val planedArrivalTime: LocalTime,
     val arrivalIndexOnBus: Int,
     val arrivalPlatform: Platform?,
-    val lastDepartureTime: LocalTime?,
+    val planedLastDepartureTime: LocalTime?,
     val lastDeparturePlatform: Platform?,
     val lastBus: BusName?,
     val vehicleType: VehicleType?,
     val date: LocalDate,
+    val delay: Duration?,
 //    val transfers: Int,
 ) {
-    val lastDeparture: LocalDateTime? = lastDepartureTime?.atDate(date)
-    val arrival: LocalDateTime = arrivalTime.atDate(date)
-    override fun toString() = "$cameFrom ($lastDepartureTime) -> ($lastBus) $arrivalTime"
+    //    val lastDeparture: LocalDateTime? = lastDepartureTime?.atDate(date)
+//    val arrival: LocalDateTime = arrivalTime.atDate(date)
+    val actualArrival: LocalDateTime = planedArrivalTime.atDate(date) + delay.orZero()
+    override fun toString() = "$cameFrom ($planedLastDepartureTime${delay?.toDelay() ?: ""}) -> ($lastBus) ${delay?.toDelay() ?: ""}"
 }
 
 private typealias SearchTable = Map<StopName, SearchTableRow>
@@ -114,37 +134,41 @@ interface ConnectionSearcher {
             destination: StopName,
             datetime: LocalDateTime,
             repo: SpojeRepository,
+            onlineRepo: OnlineRepository,
         ): ConnectionSearcher
     }
 
     fun search(
         firstOffset: Int,
         count: Int,
-    ): Flow<Connection?>
+    ): Flow<StateFlow<Connection?>>
 
     fun searchBack(
         firstOffset: Int,
         count: Int,
-    ): Flow<Connection?>
+    ): Flow<StateFlow<Connection?>>
 }
 
 class CommonConnectionSearcher private constructor(
     private val start: StopName,
     private val destination: StopName,
     private val datetime: LocalDateTime,
-    private val strippedDownGraph: StopGraph,
+    private val onlineGraph: StateFlow<Map<StopName, List<Pair<GraphEdge, OnlineConn?>>>>,
     private val allStops: Set<StopName>,
     private val runsAt: Map<BusName, (LocalDate) -> Boolean>,
     private val stops: Map<BusName, List<StopNameTime>>,
     logger: Logger,
 ) : ConnectionSearcher, Logger by logger {
     companion object : ConnectionSearcher.Companion {
+        private val scope = CoroutineScope(Dispatchers.IO)
+
         context(logger: Logger)
         override suspend operator fun invoke(
             start: StopName,
             destination: StopName,
             datetime: LocalDateTime,
             repo: SpojeRepository,
+            onlineRepo: OnlineRepository,
         ): CommonConnectionSearcher {
             datetime.log("Vyhledávám", start, destination)
 
@@ -174,7 +198,19 @@ class CommonConnectionSearcher private constructor(
             }
             val allStops: Set<StopName> = strippedDownGraph.keys + destination
 
-            return CommonConnectionSearcher(start, destination, datetime, strippedDownGraph, allStops, runsAt, stops, logger)
+            val onlineBuses = onlineRepo.nowRunningBuses()
+
+            val onlineGraph = strippedDownGraph.mapValues { (_, edges) ->
+                edges.map { edge ->
+                    edge to onlineBuses.map { it[edge.bus] }.stateIn(scope, SharingStarted.WhileSubscribed(5.seconds), null)
+                }
+            }.map { (n, edges) ->
+                edges.map { (edge, online) ->
+                    online.mapState(scope) { edge to it }
+                }.combineAllStates(scope) { n to it }
+            }.combineAllStates(scope).mapState(scope) { it.toMap() }
+
+            return CommonConnectionSearcher(start, destination, datetime, onlineGraph, allStops, runsAt, stops, logger)
         }
 
         private fun stripDownGraph(
@@ -353,17 +389,18 @@ class CommonConnectionSearcher private constructor(
         start: StopName,
         destination: StopName,
         datetime: LocalDateTime,
-    ): Connection? {
+    ): StateFlow<Connection?> = onlineGraph.mapState(scope) { graph ->
         val searchTable = searchTroughGraph(
             start = start,
             destination = destination,
             datetime = datetime,
             offset = offset,
             searchToPast = searchToPast,
+            graph = graph,
         )
 
         if (searchTable[destination]!!.cameFrom == null) {
-            return null
+            return@mapState null
         }
 
         val connection = searchTable.flattenTable(
@@ -375,7 +412,7 @@ class CommonConnectionSearcher private constructor(
 
         val extended = joint.extendBusesFromEnd().log("CONNECTION") { joinToString() }
 
-        return extended
+        return@mapState extended
     }
 
     private fun Connection.joinSameBus(): Connection = this
@@ -389,6 +426,7 @@ class CommonConnectionSearcher private constructor(
                 departureIndexOnBus = first.departureIndexOnBus,
                 departurePlatform = first.departurePlatform,
                 bus = bus,
+                delay = first.delay,
                 date = first.date,
                 vehicleType = first.vehicleType,
                 arrivalTime = last.arrivalTime,
@@ -404,31 +442,34 @@ class CommonConnectionSearcher private constructor(
         datetime: LocalDateTime,
         offset: Int,
         searchToPast: Boolean,
+        graph: Map<StopName, List<Pair<GraphEdge, OnlineConn?>>>,
     ): SearchTable {
         val searchTable: MutableSearchTable = (mapOf(
             start to SearchTableRow(
                 cameFrom = null,
-                arrivalTime = datetime.time,
+                planedArrivalTime = datetime.time,
                 arrivalIndexOnBus = -1,
                 arrivalPlatform = null,
-                lastDepartureTime = null,
+                planedLastDepartureTime = null,
                 lastDeparturePlatform = null,
                 lastBus = null,
                 vehicleType = null,
                 date = datetime.date,
+                delay = null,
 //            transfers = 0,
             ),
         ) + (allStops - start).associateWith {
             SearchTableRow(
                 cameFrom = null,
-                arrivalTime = datetime.time,
+                planedArrivalTime = datetime.time,
                 arrivalIndexOnBus = -1,
                 arrivalPlatform = null,
-                lastDepartureTime = null,
+                planedLastDepartureTime = null,
                 lastDeparturePlatform = null,
                 lastBus = null,
                 vehicleType = null,
-                date = datetime.date + 100.dayPeriod
+                date = datetime.date + 100.dayPeriod,
+                delay = null,
 //            transfers = Int.MAX_VALUE,
             )
         }).toMutableMap()
@@ -436,29 +477,39 @@ class CommonConnectionSearcher private constructor(
         val queue = PriorityQueue<Pair<StopName, LocalDateTime>>(compareBy { it.second })
         queue.offer(start to datetime)
 
+        data class Edge(
+            val edge: GraphEdge,
+            val date: LocalDate,
+            val online: OnlineConn?,
+        ) {
+            val departure get() = edge.departure.atDate(date)
+            val arrival get() = edge.arrival.atDate(date)
+            val delay = online?.delayMin?.toDouble()?.minutes
+        }
+
         while (!queue.isEmpty()) {
             val (thisStop) = queue.poll()!!
             if (thisStop == destination) continue
 
             val row = searchTable[thisStop]!!
             val destinationRow = searchTable[destination]!!
-            val currentResult = destinationRow.arrival
+            val currentResult = destinationRow.actualArrival
 
-            val allOptions = strippedDownGraph[thisStop.log("Current")]!!
+            val allOptions = graph[thisStop.log("Current")]!!
 
             val willSearchToPast = thisStop == start && searchToPast
 
-            val yesterday by lazy { allOptions.map { it to row.date - 1.dayPeriod } }
-            val today by lazy { allOptions.map { it to row.date } }
-            val tomorrow by lazy { allOptions.map { it to row.date + 1.dayPeriod } }
+            val yesterday by lazy { allOptions.map { Edge(it.first, row.date - 1.dayPeriod, null) } }
+            val today by lazy { allOptions.map { Edge(it.first, row.date, it.second) } }
+            val tomorrow by lazy { allOptions.map { Edge(it.first, row.date + 1.dayPeriod, null) } }
             val datedOptions = if (willSearchToPast) yesterday + today else today + tomorrow
 
             val runningOptions = datedOptions
-                .filter { (it, date) ->
-                    val transfer = if (it.departurePlatform == row.arrivalPlatform) 0.seconds else 60.seconds
-                    val departure = it.departure.atDate(date) - transfer
-                    val arrival = row.arrival
-                    val runsToday = it.to in allStops && runsAt[it.bus]!!(date)
+                .filter {
+                    val transfer = if (it.edge.departurePlatform == row.arrivalPlatform) 0.seconds else 60.seconds
+                    val departure = it.departure - transfer + it.delay.orZero()
+                    val arrival = row.actualArrival
+                    val runsToday = it.edge.to in allStops && runsAt[it.edge.bus]!!(it.date)
                     if (willSearchToPast) departure < arrival && runsToday
                     else arrival <= departure && runsToday
                 }
@@ -470,39 +521,40 @@ class CommonConnectionSearcher private constructor(
             val offsetOptions =
                 (if (willSearchToPast) runningOptions.dropLast(offset)
                 else runningOptions.drop(if (thisStop == start) offset else 0))
-                    .log("Current", thisStop, "Next options") { map { it.first } }
+                    .log("Current", thisStop, "Next options") { map { it.edge } }
 
             offsetOptions
-                .groupBy { it.first.to }
+                .groupBy { it.edge.to }
                 .forEach { (to, options) ->
-                    val next = noTransfer?.takeIf { it.first.to == to }
+                    val next = noTransfer?.takeIf { it.edge.to == to }
                         ?: if (willSearchToPast) options.lastOrNull() else options.firstOrNull()
 
                     next
-                        ?.takeIf { (edge, date) ->
+                        ?.takeIf { edge ->
                             val targetRow = searchTable[to]!!
-                            val current = targetRow.arrival
+                            val current = targetRow.actualArrival
                             val new = edge.arrival.log(
-                                "Current", row.arrivalTime, thisStop, edge.departure, "Next", to,
-                                "Using", edge.bus, "No transfer", noTransfer?.first?.bus,
+                                "Current", row.actualArrival.time, thisStop, edge.departure, "Next", to,
+                                "Using", edge.edge.bus, "No transfer", noTransfer?.edge?.bus,
                                 "Best time", current, "New time"
-                            ).atDate(date)
+                            )
                             new < current && new < currentResult
                         }
-                        ?.let { (edge, date) ->
+                        ?.let {
                             searchTable[to] = SearchTableRow(
                                 cameFrom = thisStop,
-                                arrivalTime = edge.arrival,
-                                arrivalIndexOnBus = edge.arrivalIndexOnBus,
-                                arrivalPlatform = edge.arrivalPlatform,
-                                lastBus = edge.bus,
-                                vehicleType = edge.vehicleType,
-                                date = date,
-                                lastDepartureTime = edge.departure,
-                                lastDeparturePlatform = edge.departurePlatform,
+                                planedArrivalTime = it.edge.arrival,
+                                arrivalIndexOnBus = it.edge.arrivalIndexOnBus,
+                                arrivalPlatform = it.edge.arrivalPlatform,
+                                lastBus = it.edge.bus,
+                                vehicleType = it.edge.vehicleType,
+                                date = it.date,
+                                planedLastDepartureTime = it.edge.departure,
+                                lastDeparturePlatform = it.edge.departurePlatform,
+                                delay = it.delay,
 //                            transfers = if (noTransfer == null) row.transfers + 1 else row.transfers
                             )
-                            queue.offer(to to edge.arrival.atDate(date))
+                            queue.offer(to to it.arrival)
                         }
                 }
         }
@@ -550,12 +602,13 @@ class CommonConnectionSearcher private constructor(
 
             reversedResult += ConnectionPart(
                 startStop = row.cameFrom!!,
-                departureTime = row.lastDepartureTime!!,
+                departureTime = row.planedLastDepartureTime!!,
                 departureIndexOnBus = row.arrivalIndexOnBus - 1,
                 departurePlatform = row.lastDeparturePlatform,
                 bus = row.lastBus!!,
+                delay = row.delay,
                 vehicleType = row.vehicleType,
-                arrivalTime = row.arrivalTime,
+                arrivalTime = row.planedArrivalTime,
                 arrivalIndexOnBus = row.arrivalIndexOnBus,
                 arrivalPlatform = row.arrivalPlatform,
                 endStop = currentStop,
@@ -571,24 +624,30 @@ class CommonConnectionSearcher private constructor(
 
 class DirectConnectionSearcher private constructor(
     private val datetime: LocalDateTime,
-    private val connections: Sequence<ConnectionPart>,
+    private val connections: Sequence<StateFlow<ConnectionPart>>,
     logger: Logger,
 ) : ConnectionSearcher, Logger by logger {
     companion object : ConnectionSearcher.Companion {
+        private val scope = CoroutineScope(Dispatchers.IO)
+
         context(logger: Logger)
         override suspend operator fun invoke(
             start: StopName,
             destination: StopName,
             datetime: LocalDateTime,
             repo: SpojeRepository,
+            onlineRepo: OnlineRepository,
         ) = coroutineScope {
             datetime.log("Vyhledávám přímo", start, destination)
 
             val stops = repo.stops(datetime.date)
             val runsAtA = repo.connsRunAt(datetime.date)
 
+            val onlineBuses = onlineRepo.nowRunningBuses()
+                .stateIn(scope, SharingStarted.WhileSubscribed(5.seconds), emptyMap())
+
             val all = async {
-                stops.await().findAllConnections(start, destination, datetime.date)
+                stops.await().findAllConnections(start, destination, datetime.date, onlineBuses)
             }
 
             val dated = async {
@@ -598,15 +657,19 @@ class DirectConnectionSearcher private constructor(
             DirectConnectionSearcher(datetime, dated.await(), logger)
         }
 
-        private fun Sequence<ConnectionPart>.getDatedConnections(
+        private fun Sequence<StateFlow<ConnectionPart>>.getDatedConnections(
             runsAt: Map<BusName, (LocalDate) -> Boolean>,
-        ): Sequence<ConnectionPart> {
-            val yesterday = map { it.copy(date = it.date - 1.dayPeriod) }
-            val tomorrow = map { it.copy(date = it.date + 1.dayPeriod) }
+        ): Sequence<StateFlow<ConnectionPart>> {
+            val yesterday = map { flow ->
+                flow.mapState(scope) { it.copy(date = it.date - 1.dayPeriod, delay = null) }
+            }
+            val tomorrow = map { flow ->
+                flow.mapState(scope) { it.copy(date = it.date + 1.dayPeriod, delay = null) }
+            }
             val datedOptions = yesterday + this + tomorrow
 
             return datedOptions.filter {
-                runsAt[it.bus]!!(it.date)
+                runsAt[it.value.bus]!!(it.value.date)
             }
         }
 
@@ -614,6 +677,7 @@ class DirectConnectionSearcher private constructor(
             start: StopName,
             destination: StopName,
             date: LocalDate,
+            onlineBuses: StateFlow<Map<BusName, OnlineConn?>>,
         ) = entries
             .asSequence()
             .flatMap { (bus, stops) ->
@@ -632,19 +696,22 @@ class DirectConnectionSearcher private constructor(
                                 stop.name == destination && StopType(stop.fixedCodes).canGetOff
                             }
                             .map { (j, end) ->
-                                ConnectionPart(
-                                    startStop = start.name,
-                                    departureTime = start.departure!!,
-                                    departureIndexOnBus = i,
-                                    departurePlatform = start.platform,
-                                    bus = bus.connName,
-                                    vehicleType = bus.vehicleType,
-                                    date = date,
-                                    arrivalTime = end.arrival!!,
-                                    arrivalIndexOnBus = j,
-                                    arrivalPlatform = end.platform,
-                                    endStop = end.name,
-                                )
+                                onlineBuses.mapState(scope) {
+                                    ConnectionPart(
+                                        startStop = start.name,
+                                        departureTime = start.departure!!,
+                                        departureIndexOnBus = i,
+                                        departurePlatform = start.platform,
+                                        bus = bus.connName,
+                                        delay = it[bus.connName]?.delayMin?.toDouble()?.minutes,
+                                        vehicleType = bus.vehicleType,
+                                        date = date,
+                                        arrivalTime = end.arrival!!,
+                                        arrivalIndexOnBus = j,
+                                        arrivalPlatform = end.platform,
+                                        endStop = end.name,
+                                    )
+                                }
                             }
                     }
             }
@@ -664,13 +731,13 @@ class DirectConnectionSearcher private constructor(
         logTime("ČAS: Nalezeno všech $count spojení") {
             val filtered = connections
                 .filter {
-                    if (searchToPast) it.departure < datetime
-                    else datetime <= it.departure
+                    if (searchToPast) it.value.departure < datetime
+                    else datetime <= it.value.departure
                 }
             val connections = filtered
                 .drop(firstOffset)
             repeat(count) { i ->
-                emit(connections.elementAtOrNull(i)?.let(::listOf))
+                emit(connections.elementAtOrNull(i)?.mapState(scope, transform = ::listOf) ?: MutableStateFlow(null))
             }
         }
     }

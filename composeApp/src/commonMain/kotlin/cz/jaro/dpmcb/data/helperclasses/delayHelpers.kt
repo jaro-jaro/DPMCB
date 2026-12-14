@@ -8,6 +8,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import cz.jaro.dpmcb.ui.theme.Colors
@@ -68,7 +69,8 @@ fun ColorsPreview() = Column {
 
 @ReadOnlyComposable
 @Composable
-fun colorOfDelayText(delay: Duration) = when {
+fun colorOfDelayText(delay: Duration?) = when {
+    delay == null -> Color.Unspecified
     delay < 0.minutes -> Colors.delayEarlyText
     delay >= 4.5.minutes -> Colors.delayLargeText
     delay >= 1.5.minutes -> Colors.delayMediumText

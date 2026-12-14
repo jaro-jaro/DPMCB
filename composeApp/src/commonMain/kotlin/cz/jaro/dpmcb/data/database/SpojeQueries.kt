@@ -74,7 +74,7 @@ interface SpojeQueries {
 
     suspend fun busesStartAndEnd(conns: List<BusName>, tabs: List<Table>): Map<BusName, BusStartEnd>
 
-    suspend fun nowRunningBuses(connNames: List<BusName>, groups: List<SequenceGroup>, tabs: List<Table>): Map<BusOfNowRunning, List<StopOfNowRunning>>
+    suspend fun nowRunningBuses(connNames: Set<BusName>, groups: List<SequenceGroup>, tabs: List<Table>): Map<BusOfNowRunning, List<StopOfNowRunning>>
 
     suspend fun connectionResultBuses(connNames: Set<BusName>, groups: List<SequenceGroup>, tabs: List<Table>): Map<ConnectionBusInfo, List<StopNameTime>>
 

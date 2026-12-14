@@ -29,8 +29,10 @@ data class ConnectionResult(
     val length: Duration,
     val startStop: StopName,
     val departure: LocalDateTime,
+    val departureDelay: Duration?,
     val endStop: StopName,
     val arrival: LocalDateTime,
+    val arrivalDelay: Duration?,
     val transfers: List<StopName>,
 )
 

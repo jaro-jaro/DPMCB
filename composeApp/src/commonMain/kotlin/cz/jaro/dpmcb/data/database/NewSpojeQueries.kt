@@ -118,7 +118,7 @@ class SpojeDataSourceImpl(
         override suspend fun busesStartAndEnd(conns: List<BusName>, tabs: List<Table>) =
             sq.busesStartAndEnd(tabs, conns).awaitAssociated({ it.connName }, { BusStartEnd(it.start, it.end) })
 
-        override suspend fun nowRunningBuses(connNames: List<BusName>, groups: List<SequenceGroup>, tabs: List<Table>) =
+        override suspend fun nowRunningBuses(connNames: Set<BusName>, groups: List<SequenceGroup>, tabs: List<Table>) =
             sq.nowRunningBuses(connNames, groups, tabs).awaitGrouped(
                 { BusOfNowRunning(it.connName, it.line, it.direction, it.sequence, it.tab) },
                 { StopOfNowRunning(it.name, it.time!!) },

@@ -1,16 +1,20 @@
 package cz.jaro.dpmcb.ui.connection_results
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import cz.jaro.dpmcb.data.CommonConnectionSearcher
 import cz.jaro.dpmcb.data.Connection
 import cz.jaro.dpmcb.data.DirectConnectionSearcher
 import cz.jaro.dpmcb.data.Logger
+import cz.jaro.dpmcb.data.OnlineRepository
 import cz.jaro.dpmcb.data.SpojeRepository
 import cz.jaro.dpmcb.data.entities.line
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.Traction
 import cz.jaro.dpmcb.data.helperclasses.async
+import cz.jaro.dpmcb.data.helperclasses.combineAllStates
 import cz.jaro.dpmcb.data.helperclasses.combineStates
+import cz.jaro.dpmcb.data.helperclasses.flattenMergeStates
 import cz.jaro.dpmcb.data.helperclasses.isTypeOf
 import cz.jaro.dpmcb.data.helperclasses.launch
 import cz.jaro.dpmcb.data.helperclasses.mapState
@@ -24,6 +28,7 @@ import cz.jaro.dpmcb.ui.main.Navigator
 import cz.jaro.dpmcb.ui.main.Route
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.atTime
 import kotlin.time.Duration.Companion.minutes
@@ -32,6 +37,7 @@ private const val loadStep = 5
 
 class ConnectionResultsViewModel(
     private val repo: SpojeRepository,
+    private val onlineRepo: OnlineRepository,
     args: Route.ConnectionResults,
 ) : ViewModel() {
     lateinit var navigator: Navigator
@@ -39,7 +45,7 @@ class ConnectionResultsViewModel(
     private val relations = args.relations
     private val showInefficientConnections = args.showInefficientConnections
     private val datetime = args.date.atTime(args.time.toLocalTime())
-    private val results = MutableStateFlow(emptyList<Connection>())
+    private val results = MutableStateFlow(emptyList<StateFlow<Connection?>>())
     private val loading = MutableStateFlow(false)
     private val loadingPast = MutableStateFlow(false)
     private val loaded = MutableStateFlow(relations.value.map { 0 }.toMutableList())
@@ -53,6 +59,7 @@ class ConnectionResultsViewModel(
                     destination = it.destination,
                     datetime = datetime,
                     repo = repo,
+                    onlineRepo = onlineRepo,
                 )
             }
         }
@@ -70,8 +77,7 @@ class ConnectionResultsViewModel(
                         it[i] += 1
                         it
                     }
-                    if (connection != null)
-                        results.value = (results.value + listOf(connection)).tidy()
+                    results.value += listOf(connection)
                 }
             }
             loading.value = false
@@ -99,8 +105,7 @@ class ConnectionResultsViewModel(
                         it[i] += 1
                         it
                     }
-                    if (connection != null)
-                        results.value = (listOf(connection) + results.value).tidy()
+                    results.value = listOf(connection) + results.value
                 }
             }
             loadingPast.value = false
@@ -147,9 +152,11 @@ class ConnectionResultsViewModel(
         }
     }
 
-    val filteredResults = results/*.mapState { connections ->
-        connections
-    }*/
+    val filteredResults = results.mapState { flows ->
+        flows.combineAllStates(viewModelScope).mapState {
+            it.filterNotNull().tidy()
+        }
+    }.flattenMergeStates()
 
     val buses = filteredResults.mapState { connections ->
         connections.flatMap { parts ->
@@ -182,7 +189,9 @@ class ConnectionResultsViewModel(
                 },
                 length = end.arrival - start.departure,
                 departure = start.departure,
+                departureDelay = start.delay,
                 arrival = end.arrival,
+                arrivalDelay = end.delay,
                 startStop = start.startStop,
                 endStop = end.endStop,
                 transfers = parts.drop(1).map { it.startStop },

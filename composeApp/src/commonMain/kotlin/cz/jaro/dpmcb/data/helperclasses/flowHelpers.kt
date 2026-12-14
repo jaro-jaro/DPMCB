@@ -118,6 +118,8 @@ fun <T1, T2, T3, T4, T5, T6, T7, T8, R : Any> combine(
 inline fun <reified T, R> Iterable<Flow<T>>.combineAll(crossinline transform: suspend (List<T>) -> R) =
     combine(this) { transform(it.toList()) }
 
+inline fun <reified T> Iterable<Flow<T>>.combineAll() = combine(this) { it.toList() }
+
 
 @OptIn(ExperimentalTypeInference::class)
 fun <T : U, U, R> Flow<T>.compare(initial: U, @BuilderInference compare: suspend (oldValue: U, newValue: T) -> R): Flow<R> {

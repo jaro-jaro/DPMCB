@@ -687,7 +687,7 @@ class SpojeRepository(
             }
         }
 
-    private suspend fun getNowRunning(): List<BusName> {
+    private suspend fun getNowRunning(): Set<BusName> {
         return todayRunningBusBoundaries(SystemClock.todayHere()).await()
             .filterValues { buses ->
                 buses.first().second.start.atDate(SystemClock.todayHere()) - 30.minutes < SystemClock.nowHere()
@@ -696,7 +696,8 @@ class SpojeRepository(
             .mapValues { (_, buses) ->
                 buses.find { SystemClock.timeHere() < it.second.end }?.first ?: buses.last().first
             }
-            .values.toList()
+            .values
+            .toSet()
     }
 
     val nowRunning = ::getNowRunning
@@ -708,7 +709,7 @@ class SpojeRepository(
             replay = 1
         )
 
-    suspend fun nowRunningBusDetails(busNames: List<BusName>, date: LocalDate) =
+    suspend fun nowRunningBusDetails(busNames: Set<BusName>, date: LocalDate) =
         q().nowRunningBuses(busNames, groupsOfDay(date).await(), tablesOfDay(date).await())
             .entries
             .associate { (conn, stops) ->
