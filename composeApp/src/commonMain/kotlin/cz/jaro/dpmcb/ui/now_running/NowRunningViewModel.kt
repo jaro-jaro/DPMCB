@@ -5,11 +5,11 @@ import cz.jaro.dpmcb.data.AppState
 import cz.jaro.dpmcb.data.OnlineModeManager
 import cz.jaro.dpmcb.data.OnlineRepository
 import cz.jaro.dpmcb.data.SpojeRepository
-import cz.jaro.dpmcb.data.entities.BusName
-import cz.jaro.dpmcb.data.entities.LongLine
-import cz.jaro.dpmcb.data.entities.RegistrationNumber
-import cz.jaro.dpmcb.data.entities.SequenceCode
-import cz.jaro.dpmcb.data.entities.types.Direction
+import cz.jaro.dpmcb.data.types.BusName
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.RegistrationNumber
+import cz.jaro.dpmcb.data.types.SequenceCode
+import cz.jaro.dpmcb.data.types.Direction
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
 import cz.jaro.dpmcb.data.helperclasses.groupByPair
 import cz.jaro.dpmcb.data.helperclasses.middleDestination
@@ -29,7 +29,6 @@ import kotlinx.datetime.atDate
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.ExperimentalTime
 
 class NowRunningViewModel(
     private val repo: SpojeRepository,

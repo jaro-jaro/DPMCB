@@ -13,24 +13,24 @@ import cz.jaro.dpmcb.data.Logger
 import cz.jaro.dpmcb.data.SequenceConnections
 import cz.jaro.dpmcb.data.SequenceTypes
 import cz.jaro.dpmcb.data.SpojeRepository
-import cz.jaro.dpmcb.data.entities.BusName
-import cz.jaro.dpmcb.data.entities.LineStopNumber
-import cz.jaro.dpmcb.data.entities.LongLine
-import cz.jaro.dpmcb.data.entities.Platform
-import cz.jaro.dpmcb.data.entities.SequenceCode
-import cz.jaro.dpmcb.data.entities.SequenceGroup
-import cz.jaro.dpmcb.data.entities.Table
-import cz.jaro.dpmcb.data.entities.bus
-import cz.jaro.dpmcb.data.entities.div
-import cz.jaro.dpmcb.data.entities.invalid
-import cz.jaro.dpmcb.data.entities.line
-import cz.jaro.dpmcb.data.entities.number
-import cz.jaro.dpmcb.data.entities.toLongLine
-import cz.jaro.dpmcb.data.entities.toShortLine
-import cz.jaro.dpmcb.data.entities.types.Direction
-import cz.jaro.dpmcb.data.entities.types.TimeCodeType
-import cz.jaro.dpmcb.data.entities.types.TimeCodeType.Companion.runs
-import cz.jaro.dpmcb.data.entities.types.toDirection
+import cz.jaro.dpmcb.data.types.BusName
+import cz.jaro.dpmcb.data.types.LineStopNumber
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.Platform
+import cz.jaro.dpmcb.data.types.SequenceCode
+import cz.jaro.dpmcb.data.types.SequenceGroup
+import cz.jaro.dpmcb.data.types.Table
+import cz.jaro.dpmcb.data.types.bus
+import cz.jaro.dpmcb.data.types.div
+import cz.jaro.dpmcb.data.types.invalid
+import cz.jaro.dpmcb.data.types.line
+import cz.jaro.dpmcb.data.types.number
+import cz.jaro.dpmcb.data.types.toLongLine
+import cz.jaro.dpmcb.data.types.toShortLine
+import cz.jaro.dpmcb.data.types.Direction
+import cz.jaro.dpmcb.data.types.TimeCodeType
+import cz.jaro.dpmcb.data.types.TimeCodeType.Companion.runs
+import cz.jaro.dpmcb.data.types.toDirection
 import cz.jaro.dpmcb.data.generated.Conn
 import cz.jaro.dpmcb.data.generated.ConnStop
 import cz.jaro.dpmcb.data.generated.Line
@@ -594,7 +594,7 @@ private suspend fun Map<Table, Map<TableType, List<List<String>>>>.extractData(
 
             val blankTimeCodes = conns.map { conn ->
                 val type =
-                    if (timeCodes.any { it.type != TimeCodeType.DoesNotRun && it.connNumber == conn.connNumber }) TimeCodeType.Runs else TimeCodeType.DoesNotRun
+                    if (timeCodes.any { it.type != DoesNotRun && it.connNumber == conn.connNumber }) TimeCodeType.Runs else TimeCodeType.DoesNotRun
                 TimeCode(
                     line = conn.line,
                     connNumber = conn.connNumber,

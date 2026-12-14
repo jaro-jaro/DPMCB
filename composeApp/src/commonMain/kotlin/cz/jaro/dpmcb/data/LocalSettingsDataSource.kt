@@ -5,21 +5,21 @@ import com.russhwolf.settings.ObservableSettings
 import com.russhwolf.settings.coroutines.getBooleanOrNullStateFlow
 import com.russhwolf.settings.coroutines.getStringOrNullStateFlow
 import com.russhwolf.settings.set
-import cz.jaro.dpmcb.data.entities.LongLine
-import cz.jaro.dpmcb.data.entities.RegistrationNumber
-import cz.jaro.dpmcb.data.entities.SequenceCode
-import cz.jaro.dpmcb.data.entities.SequenceModifiers
-import cz.jaro.dpmcb.data.entities.generic
-import cz.jaro.dpmcb.data.entities.hasPart
-import cz.jaro.dpmcb.data.entities.hasType
-import cz.jaro.dpmcb.data.entities.line
-import cz.jaro.dpmcb.data.entities.modifiers
-import cz.jaro.dpmcb.data.entities.part
-import cz.jaro.dpmcb.data.entities.sequenceNumber
-import cz.jaro.dpmcb.data.entities.typeChar
-import cz.jaro.dpmcb.data.entities.types.VehicleType
-import cz.jaro.dpmcb.data.entities.withPart
-import cz.jaro.dpmcb.data.entities.withoutType
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.RegistrationNumber
+import cz.jaro.dpmcb.data.types.SequenceCode
+import cz.jaro.dpmcb.data.types.SequenceModifiers
+import cz.jaro.dpmcb.data.types.generic
+import cz.jaro.dpmcb.data.types.hasPart
+import cz.jaro.dpmcb.data.types.hasType
+import cz.jaro.dpmcb.data.types.line
+import cz.jaro.dpmcb.data.types.modifiers
+import cz.jaro.dpmcb.data.types.part
+import cz.jaro.dpmcb.data.types.sequenceNumber
+import cz.jaro.dpmcb.data.types.typeChar
+import cz.jaro.dpmcb.data.types.VehicleType
+import cz.jaro.dpmcb.data.types.withPart
+import cz.jaro.dpmcb.data.types.withoutType
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.MutateLambda
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
@@ -121,8 +121,8 @@ context(m: LocalSettingsDataSource) fun SequenceModifiers.type() = typeChar()?.l
 fun LocalSettingsDataSource.lineTraction(line: LongLine, type: VehicleType) =
     linesTraction.entries.find { [_, lines] -> line in lines }?.key
         ?: when (type) {
-            VehicleType.TROLEJBUS -> Traction.Trolleybus
-            VehicleType.AUTOBUS -> Traction.Diesel
+            TROLEJBUS -> Traction.Trolleybus
+            AUTOBUS -> Traction.Diesel
             else -> Traction.Other
         }
 

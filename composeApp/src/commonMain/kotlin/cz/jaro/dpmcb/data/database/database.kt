@@ -6,11 +6,11 @@ import app.cash.sqldelight.adapter.primitive.IntColumnAdapter
 import app.cash.sqldelight.adapter.primitive.ShortColumnAdapter
 import app.cash.sqldelight.db.SqlDriver
 import cz.jaro.dpmcb.Database
-import cz.jaro.dpmcb.data.entities.BusName
-import cz.jaro.dpmcb.data.entities.LongLine
-import cz.jaro.dpmcb.data.entities.SequenceCode
-import cz.jaro.dpmcb.data.entities.ShortLine
-import cz.jaro.dpmcb.data.entities.Table
+import cz.jaro.dpmcb.data.types.BusName
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.SequenceCode
+import cz.jaro.dpmcb.data.types.ShortLine
+import cz.jaro.dpmcb.data.types.Table
 import cz.jaro.dpmcb.data.generated.Conn
 import cz.jaro.dpmcb.data.generated.ConnStop
 import cz.jaro.dpmcb.data.generated.Line
@@ -120,3 +120,7 @@ fun createDatabase(
         validToAdapter = LocalDateColumnAdapter,
     ),
 )
+
+interface DriverFactory {
+    val driver: SqlDriver
+}

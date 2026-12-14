@@ -1,6 +1,6 @@
 @file:OptIn(InternalAPI::class)
 
-package cz.jaro.dpmcb.data.entities
+package cz.jaro.dpmcb.data.types
 
 import cz.jaro.dpmcb.data.helperclasses.atLeastDigits
 import cz.jaro.dpmcb.data.helperclasses.toLastDigits

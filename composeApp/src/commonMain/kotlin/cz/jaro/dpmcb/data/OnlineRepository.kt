@@ -1,9 +1,9 @@
 package cz.jaro.dpmcb.data
 
 import com.fleeksoft.ksoup.Ksoup
-import cz.jaro.dpmcb.data.entities.BusName
-import cz.jaro.dpmcb.data.entities.bus
-import cz.jaro.dpmcb.data.entities.line
+import cz.jaro.dpmcb.data.types.BusName
+import cz.jaro.dpmcb.data.types.bus
+import cz.jaro.dpmcb.data.types.line
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
 import cz.jaro.dpmcb.data.helperclasses.asRepeatingFlow

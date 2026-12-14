@@ -1,7 +1,7 @@
 package cz.jaro.dpmcb.data.realtions.bus
 
-import cz.jaro.dpmcb.data.entities.BusName
-import cz.jaro.dpmcb.data.entities.SequenceCode
+import cz.jaro.dpmcb.data.types.BusName
+import cz.jaro.dpmcb.data.types.SequenceCode
 import cz.jaro.dpmcb.data.realtions.BusInfo
 import cz.jaro.dpmcb.data.realtions.BusStop
 import cz.jaro.dpmcb.data.realtions.RunsFromTo

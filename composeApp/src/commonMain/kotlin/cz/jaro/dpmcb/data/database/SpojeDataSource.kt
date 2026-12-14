@@ -1,10 +1,22 @@
 package cz.jaro.dpmcb.data.database
 
-interface SpojeDataSource {
-    suspend fun dropAllTables()
-    suspend fun createTables()
+import app.cash.sqldelight.db.SqlDriver
+import cz.jaro.dpmcb.Database
+import cz.jaro.dpmcb.data.generated.SpojeQueries
 
-    val needsToDownloadData: Boolean
+class SpojeDataSource(
+    private val driver: SqlDriver,
+    private val sq: SpojeQueries,
+) {
+    val q = SpojeQueries(sq)
 
-    val q : SpojeQueries
+    suspend fun dropAllTables() {
+        sq.dropAllTables().await()
+    }
+
+    suspend fun createTables() {
+        Database.Schema.create(driver).await()
+    }
+
+    val needsToDownloadData = true
 }

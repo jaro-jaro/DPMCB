@@ -1,6 +1,6 @@
 package cz.jaro.dpmcb.ui.find_bus
 
-import cz.jaro.dpmcb.data.entities.SequenceCode
+import cz.jaro.dpmcb.data.types.SequenceCode
 import kotlinx.datetime.LocalDate
 
 sealed interface FindBusEvent {

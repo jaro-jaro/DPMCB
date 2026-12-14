@@ -1,9 +1,9 @@
 package cz.jaro.dpmcb.ui.now_running
 
-import cz.jaro.dpmcb.data.entities.BusName
-import cz.jaro.dpmcb.data.entities.LongLine
-import cz.jaro.dpmcb.data.entities.RegistrationNumber
-import cz.jaro.dpmcb.data.entities.SequenceCode
+import cz.jaro.dpmcb.data.types.BusName
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.RegistrationNumber
+import cz.jaro.dpmcb.data.types.SequenceCode
 
 data class RunningVehicle(
     val busName: BusName,

@@ -1,6 +1,6 @@
 package cz.jaro.dpmcb.ui.now_running
 
-import cz.jaro.dpmcb.data.entities.LongLine
+import cz.jaro.dpmcb.data.types.LongLine
 
 data class RunningLineInDirection(
     val lineNumber: LongLine,

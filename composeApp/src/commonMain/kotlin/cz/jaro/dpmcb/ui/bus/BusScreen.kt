@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cz.jaro.dpmcb.data.AppState
-import cz.jaro.dpmcb.data.entities.bus
+import cz.jaro.dpmcb.data.types.bus
 import cz.jaro.dpmcb.data.realtions.Empty
 import cz.jaro.dpmcb.data.realtions.PartOfConn
 import cz.jaro.dpmcb.data.viewModel

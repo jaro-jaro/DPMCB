@@ -1,7 +1,7 @@
 package cz.jaro.dpmcb.ui.sequence
 
-import cz.jaro.dpmcb.data.entities.RegistrationNumber
-import cz.jaro.dpmcb.data.entities.SequenceCode
+import cz.jaro.dpmcb.data.types.RegistrationNumber
+import cz.jaro.dpmcb.data.types.SequenceCode
 import cz.jaro.dpmcb.data.helperclasses.Traction
 import kotlinx.datetime.LocalDate
 import kotlin.time.Duration

@@ -6,10 +6,10 @@ import cz.jaro.dpmcb.data.AppState
 import cz.jaro.dpmcb.data.OnlineModeManager
 import cz.jaro.dpmcb.data.OnlineRepository
 import cz.jaro.dpmcb.data.SpojeRepository
-import cz.jaro.dpmcb.data.entities.LongLine
-import cz.jaro.dpmcb.data.entities.Platform
-import cz.jaro.dpmcb.data.entities.StopName
-import cz.jaro.dpmcb.data.entities.types.Direction
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.Platform
+import cz.jaro.dpmcb.data.types.StopName
+import cz.jaro.dpmcb.data.types.Direction
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
 import cz.jaro.dpmcb.data.helperclasses.combine
@@ -58,7 +58,6 @@ import kotlinx.datetime.atDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlin.time.Duration.Companion.minutes
-import kotlin.time.ExperimentalTime
 import kotlin.collections.filterNot as remove
 
 class DeparturesViewModel(

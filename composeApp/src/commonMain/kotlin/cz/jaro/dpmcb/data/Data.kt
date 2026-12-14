@@ -1,7 +1,7 @@
 package cz.jaro.dpmcb.data
 
-import cz.jaro.dpmcb.data.entities.LongLine
-import cz.jaro.dpmcb.data.entities.SequenceCode
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.SequenceCode
 import cz.jaro.dpmcb.data.helperclasses.SequenceType
 import cz.jaro.dpmcb.data.helperclasses.Traction
 import kotlinx.serialization.KSerializer

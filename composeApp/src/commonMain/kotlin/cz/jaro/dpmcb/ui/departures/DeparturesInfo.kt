@@ -1,8 +1,8 @@
 package cz.jaro.dpmcb.ui.departures
 
-import cz.jaro.dpmcb.data.entities.LongLine
-import cz.jaro.dpmcb.data.entities.Platform
-import cz.jaro.dpmcb.data.entities.StopName
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.Platform
+import cz.jaro.dpmcb.data.types.StopName
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 

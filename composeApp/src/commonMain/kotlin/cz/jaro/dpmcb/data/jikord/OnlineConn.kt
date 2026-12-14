@@ -1,9 +1,9 @@
 package cz.jaro.dpmcb.data.jikord
 
 import cz.jaro.dpmcb.data.GlobalSettingsDataSource
-import cz.jaro.dpmcb.data.entities.BusName
-import cz.jaro.dpmcb.data.entities.RegistrationNumber
-import cz.jaro.dpmcb.data.entities.shortLine
+import cz.jaro.dpmcb.data.types.BusName
+import cz.jaro.dpmcb.data.types.RegistrationNumber
+import cz.jaro.dpmcb.data.types.shortLine
 import cz.jaro.dpmcb.data.vehicleNumber
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.SerialName

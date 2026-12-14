@@ -1,6 +1,6 @@
 package cz.jaro.dpmcb.ui.timetable
 
-import cz.jaro.dpmcb.data.entities.BusName
+import cz.jaro.dpmcb.data.types.BusName
 import kotlinx.datetime.LocalDate
 
 sealed interface TimetableEvent {

@@ -1,6 +1,6 @@
 package cz.jaro.dpmcb.data.realtions
 
-import cz.jaro.dpmcb.data.entities.BusName
+import cz.jaro.dpmcb.data.types.BusName
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.contracts.ExperimentalContracts

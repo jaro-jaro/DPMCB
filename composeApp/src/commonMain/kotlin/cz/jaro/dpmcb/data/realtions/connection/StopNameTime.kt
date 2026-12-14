@@ -1,6 +1,6 @@
 package cz.jaro.dpmcb.data.realtions.connection
 
-import cz.jaro.dpmcb.data.entities.Platform
+import cz.jaro.dpmcb.data.types.Platform
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
 

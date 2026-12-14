@@ -1,8 +1,8 @@
 package cz.jaro.dpmcb.data.realtions.timetable
 
-import cz.jaro.dpmcb.data.entities.BusName
-import cz.jaro.dpmcb.data.entities.types.Direction
-import cz.jaro.dpmcb.data.entities.types.TimeCodeType
+import cz.jaro.dpmcb.data.types.BusName
+import cz.jaro.dpmcb.data.types.Direction
+import cz.jaro.dpmcb.data.types.TimeCodeType
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

@@ -1,7 +1,7 @@
 package cz.jaro.dpmcb.data.helperclasses
 
 import cz.jaro.dpmcb.data.SpojeRepository
-import cz.jaro.dpmcb.data.entities.LongLine
+import cz.jaro.dpmcb.data.types.LongLine
 import cz.jaro.dpmcb.data.realtions.MiddleStop
 import kotlin.math.roundToInt
 

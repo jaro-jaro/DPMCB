@@ -26,12 +26,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import cz.jaro.dpmcb.data.entities.SequenceCode
+import cz.jaro.dpmcb.data.types.SequenceCode
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
 import cz.jaro.dpmcb.data.helperclasses.nowHere
 import cz.jaro.dpmcb.data.helperclasses.todayHere
 import kotlinx.coroutines.launch
-import kotlin.time.ExperimentalTime
 
 @Composable
 fun FABs(state: SequenceState.OK, lazyListState: LazyListState) {

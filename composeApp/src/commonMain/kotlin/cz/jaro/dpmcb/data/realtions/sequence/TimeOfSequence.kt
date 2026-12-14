@@ -1,6 +1,6 @@
 package cz.jaro.dpmcb.data.realtions.sequence
 
-import cz.jaro.dpmcb.data.entities.SequenceCode
+import cz.jaro.dpmcb.data.types.SequenceCode
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable

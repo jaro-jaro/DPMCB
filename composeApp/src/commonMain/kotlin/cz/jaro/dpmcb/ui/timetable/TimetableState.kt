@@ -1,7 +1,7 @@
 package cz.jaro.dpmcb.ui.timetable
 
-import cz.jaro.dpmcb.data.entities.LongLine
-import cz.jaro.dpmcb.data.entities.Platform
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.Platform
 import cz.jaro.dpmcb.data.realtions.timetable.BusInTimetable
 import kotlinx.datetime.LocalDate
 

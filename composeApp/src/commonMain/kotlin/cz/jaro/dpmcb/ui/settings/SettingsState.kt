@@ -1,8 +1,8 @@
 package cz.jaro.dpmcb.ui.settings
 
 import cz.jaro.dpmcb.data.Settings
-import cz.jaro.dpmcb.data.entities.ShortLine
-import cz.jaro.dpmcb.data.entities.Table
+import cz.jaro.dpmcb.data.types.ShortLine
+import cz.jaro.dpmcb.data.types.Table
 import cz.jaro.dpmcb.data.helperclasses.Traction
 import kotlinx.datetime.LocalDate
 

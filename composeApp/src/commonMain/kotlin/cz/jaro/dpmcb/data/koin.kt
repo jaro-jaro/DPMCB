@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.ViewModel
 import cz.jaro.dpmcb.Database
 import cz.jaro.dpmcb.data.database.SpojeDataSource
-import cz.jaro.dpmcb.data.database.SpojeDataSourceImpl
 import cz.jaro.dpmcb.data.database.createDatabase
 import cz.jaro.dpmcb.ui.bus.BusViewModel
 import cz.jaro.dpmcb.ui.card.CardViewModel
@@ -53,7 +52,7 @@ val commonModule = module(true) {
     factory { TimetableViewModel(get(), it.get()) }
     single { createDatabase(get()) }
     single { get<Database>().spojeQueries }
-    single<SpojeDataSource> { SpojeDataSourceImpl(get(), get()) }
+    single { SpojeDataSource(get(), get()) }
 }
 
 @Composable

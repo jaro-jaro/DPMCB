@@ -1,4 +1,4 @@
-package cz.jaro.dpmcb.data.entities.types
+package cz.jaro.dpmcb.data.types
 
 enum class TimeCodeType(
     val code: Int,

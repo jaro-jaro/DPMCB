@@ -2,8 +2,8 @@ package cz.jaro.dpmcb.data.jikord
 
 //import com.fleeksoft.ksoup.nodes.Element
 import com.fleeksoft.ksoup.nodes.Element
-import cz.jaro.dpmcb.data.entities.Platform
-import cz.jaro.dpmcb.data.entities.StopName
+import cz.jaro.dpmcb.data.types.Platform
+import cz.jaro.dpmcb.data.types.StopName
 import cz.jaro.dpmcb.data.helperclasses.toTime
 import kotlinx.datetime.LocalTime
 import kotlin.time.Duration

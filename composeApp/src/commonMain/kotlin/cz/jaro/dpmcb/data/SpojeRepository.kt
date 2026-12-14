@@ -2,22 +2,22 @@ package cz.jaro.dpmcb.data
 
 import cz.jaro.dpmcb.data.database.SpojeDataSource
 import cz.jaro.dpmcb.data.database.SpojeQueries
-import cz.jaro.dpmcb.data.entities.BusName
-import cz.jaro.dpmcb.data.entities.LongLine
-import cz.jaro.dpmcb.data.entities.Platform
-import cz.jaro.dpmcb.data.entities.SequenceCode
-import cz.jaro.dpmcb.data.entities.SequenceGroup
-import cz.jaro.dpmcb.data.entities.ShortLine
-import cz.jaro.dpmcb.data.entities.div
-import cz.jaro.dpmcb.data.entities.generic
-import cz.jaro.dpmcb.data.entities.invalid
-import cz.jaro.dpmcb.data.entities.isInvalid
-import cz.jaro.dpmcb.data.entities.line
-import cz.jaro.dpmcb.data.entities.modifiers
-import cz.jaro.dpmcb.data.entities.part
-import cz.jaro.dpmcb.data.entities.types.Direction
-import cz.jaro.dpmcb.data.entities.types.TimeCodeType.DoesNotRun
-import cz.jaro.dpmcb.data.entities.withPart
+import cz.jaro.dpmcb.data.types.BusName
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.Platform
+import cz.jaro.dpmcb.data.types.SequenceCode
+import cz.jaro.dpmcb.data.types.SequenceGroup
+import cz.jaro.dpmcb.data.types.ShortLine
+import cz.jaro.dpmcb.data.types.div
+import cz.jaro.dpmcb.data.types.generic
+import cz.jaro.dpmcb.data.types.invalid
+import cz.jaro.dpmcb.data.types.isInvalid
+import cz.jaro.dpmcb.data.types.line
+import cz.jaro.dpmcb.data.types.modifiers
+import cz.jaro.dpmcb.data.types.part
+import cz.jaro.dpmcb.data.types.Direction
+import cz.jaro.dpmcb.data.types.TimeCodeType.DoesNotRun
+import cz.jaro.dpmcb.data.types.withPart
 import cz.jaro.dpmcb.data.generated.Validity
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
@@ -321,8 +321,8 @@ class SpojeRepository(
 
                 val stopsOnThisPart = if (middleDestination == null) stops
                 else when (direction) {
-                    Direction.NEGATIVE -> stops.take(middleDestination.index - 1)
-                    Direction.POSITIVE -> stops.drop(middleDestination.index - 1)
+                    NEGATIVE -> stops.take(middleDestination.index - 1)
+                    POSITIVE -> stops.drop(middleDestination.index - 1)
                 }
 
                 stopsOnThisPart
@@ -333,7 +333,7 @@ class SpojeRepository(
                         BusInTimetable(
                             departure = time!!,
                             busName = busName,
-                            destination = middleDestination?.name.takeIf { direction == Direction.NEGATIVE } ?: stops.last().first,
+                            destination = middleDestination?.name.takeIf { direction == NEGATIVE } ?: stops.last().first,
                         )
                     }
             }

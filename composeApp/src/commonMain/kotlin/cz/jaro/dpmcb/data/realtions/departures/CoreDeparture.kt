@@ -1,12 +1,12 @@
 package cz.jaro.dpmcb.data.realtions.departures
 
-import cz.jaro.dpmcb.data.entities.BusNumber
-import cz.jaro.dpmcb.data.entities.LongLine
-import cz.jaro.dpmcb.data.entities.SequenceCode
-import cz.jaro.dpmcb.data.entities.Table
-import cz.jaro.dpmcb.data.entities.types.Direction
-import cz.jaro.dpmcb.data.entities.types.TimeCodeType
-import cz.jaro.dpmcb.data.entities.types.VehicleType
+import cz.jaro.dpmcb.data.types.BusNumber
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.SequenceCode
+import cz.jaro.dpmcb.data.types.Table
+import cz.jaro.dpmcb.data.types.Direction
+import cz.jaro.dpmcb.data.types.TimeCodeType
+import cz.jaro.dpmcb.data.types.VehicleType
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.SerialName
