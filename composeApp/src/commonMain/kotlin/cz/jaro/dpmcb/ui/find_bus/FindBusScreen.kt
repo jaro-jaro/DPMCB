@@ -1,7 +1,6 @@
 package cz.jaro.dpmcb.ui.find_bus
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -57,7 +56,6 @@ import cz.jaro.dpmcb.ui.main.Navigator
 import cz.jaro.dpmcb.ui.main.Route
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.daysUntil
-import kotlin.time.ExperimentalTime
 
 @Suppress("unused")
 @Composable
@@ -82,7 +80,7 @@ fun FindBus(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class, ExperimentalTime::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FindBusScreen(
     state: FindBusState,
@@ -252,26 +250,23 @@ fun FindBusScreen(
                 if (r.source == SequenceSource.Vehicle) textItem("Vůz ev. č. \"${r.input}\" byl nalezen na následujících kurzech:")
                 items(r.sequences) {
                     HorizontalDivider(Modifier.fillMaxWidth())
-                    ListItem(
-                        headlineContent = {
-                            TextButton(
-                                onClick = {
-                                    onEvent(FindBusEvent.SelectSequence(it.first))
-                                },
-                                Modifier.fillMaxWidth(),
-                            ) {
-                                Text(it.second)
-                            }
-                        },
-                        Modifier.fillMaxWidth(),
-                    )
+                    ListItem(Modifier.fillMaxWidth()) {
+                        TextButton(
+                            onClick = {
+                                onEvent(FindBusEvent.SelectSequence(it.first))
+                            },
+                            Modifier.fillMaxWidth(),
+                        ) {
+                            Text(it.second)
+                        }
+                    }
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalTime::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun VehicleDownloader(onEvent: (FindBusEvent) -> Unit, state: FindBusState, modifier: Modifier = Modifier) {
     var searching by rememberSaveable { mutableStateOf(false) }

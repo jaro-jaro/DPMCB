@@ -87,7 +87,7 @@ class RemoteConfigDataSource(
 }
 
 fun GlobalSettingsDataSource.vehicleTraction(vehicle: RegistrationNumber) =
-    vehiclesTraction.value?.entries?.find { (_, ranges) ->
+    vehiclesTraction.value?.entries?.find { [_, ranges] ->
         ranges.any { range -> vehicle in range }
     }?.key
 

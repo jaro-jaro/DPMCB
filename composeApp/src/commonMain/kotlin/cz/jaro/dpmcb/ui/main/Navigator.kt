@@ -8,8 +8,8 @@ import cz.jaro.dpmcb.data.Logger
 import cz.jaro.dpmcb.data.helperclasses.fromJson
 import cz.jaro.dpmcb.data.helperclasses.toJson
 
-context(logger: Logger)
 @Composable
+context(logger: Logger)
 fun rememberNavigator(navController: NavController) = remember(navController) { Navigator(navController) }
 
 context(logger: Logger)

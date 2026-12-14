@@ -1,3 +1,5 @@
+@file:Suppress("DSL_MARKER_APPLIED_TO_WRONG_TARGET")
+
 package cz.jaro.dpmcb.ui.connection_results
 
 import androidx.compose.animation.Crossfade
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
@@ -94,7 +95,6 @@ import cz.jaro.dpmcb.ui.main.Navigator
 import cz.jaro.dpmcb.ui.main.Route
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.ExperimentalTime
 
 @Suppress("unused")
 @Composable
@@ -119,7 +119,6 @@ fun ConnectionResults(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class, ExperimentalTime::class)
 @Composable
 fun ConnectionResultsScreen(
     state: ConnectionResultState,
@@ -201,7 +200,6 @@ fun ConnectionResultsScreen(
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 private fun BoxScope.Indicator(
     pullToRefreshState: PullToRefreshState,
     state: ConnectionResultState,
@@ -243,7 +241,6 @@ private fun BoxScope.Indicator(
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 context(_: ColumnScope)
 private fun ConnectionResult.ResultDetail() {
     FlowRow(
@@ -350,7 +347,7 @@ private fun ConnectionResult.Line(
                 end = Offset(y = circleRadius),
                 strokeWidth = lineWidth,
             )
-            val _ = (colors zip lengths).foldIndexed(circleRadius) { i, previous, (color, length) ->
+            val _ = (colors zip lengths).foldIndexed(circleRadius) { i, previous, [color, length] ->
                 val transfer = if (i != 0) transferLength else 0F
                 translate(top = previous) {
                     if (i != 0) drawLine(
@@ -418,7 +415,6 @@ fun DrawScope.drawOutlinedCircle(
     )
 }
 
-@Suppress("AssignedValueIsNeverRead")
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 fun Favouritificator(
@@ -455,34 +451,32 @@ fun Favouritificator(
                     item {
                         Text("Odebrat z oblíbených:", style = MaterialTheme.typography.titleMedium)
                     }
-                    items(state.partOf, key = { it.value.joinToString() }) { (i, favourite) ->
+                    items(state.partOf, key = { it.value.joinToString() }) { [i, favourite] ->
                         ListItem(
-                            headlineContent = {
-                                Column { favourite.forEach { Text(text = "${it.start} -> ${it.destination}") } }
-                            },
                             Modifier.clickable { onEvent(ConnectionResultsEvent.RemoveFromOtherFavourite(i)) },
                             colors = ListItemDefaults.colors(
                                 containerColor = AlertDialogDefaults.containerColor,
                                 headlineColor = AlertDialogDefaults.textContentColor,
-                            )
-                        )
+                            ),
+                        ) {
+                            Column { favourite.forEach { Text(text = "${it.start} -> ${it.destination}") } }
+                        }
                     }
                 }
                 if (state.other.isNotEmpty()) {
                     item {
                         Text("Přidat k existujícím oblíbeným:", style = MaterialTheme.typography.titleMedium)
                     }
-                    items(state.other, key = { it.value.joinToString() }) { (i, favourite) ->
+                    items(state.other, key = { it.value.joinToString() }) { [i, favourite] ->
                         ListItem(
-                            headlineContent = {
-                                Column { favourite.forEach { Text(text = "${it.start} -> ${it.destination}") } }
-                            },
                             Modifier.clickable { onEvent(ConnectionResultsEvent.AddToOtherFavourite(i)) },
                             colors = ListItemDefaults.colors(
                                 containerColor = AlertDialogDefaults.containerColor,
                                 headlineColor = AlertDialogDefaults.textContentColor,
-                            )
-                        )
+                            ),
+                        ) {
+                            Column { favourite.forEach { Text(text = "${it.start} -> ${it.destination}") } }
+                        }
                     }
                 }
             }

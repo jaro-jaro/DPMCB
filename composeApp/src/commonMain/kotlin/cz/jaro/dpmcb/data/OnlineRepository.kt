@@ -152,7 +152,7 @@ class OnlineRepository(
             try {
                 repo.pushVehicles(
                     date = date,
-                    vehicles = sequencePerBus.map { (bus, seq) ->
+                    vehicles = sequencePerBus.map { [bus, seq] ->
                         val vehicle = vehiclesPerBus[bus]!!
                         seq to vehicle
                     }.toMap()

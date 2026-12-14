@@ -316,7 +316,7 @@ fun ColumnScope.PartOfBusChooser(
                     .width(32.dp)
                     .padding(end = 8.dp)
                     .pointerInput(Unit) {
-                        detectTapGestures { (_, y) ->
+                        detectTapGestures { [_, y] ->
                             val rowHeight = canvasHeight / stopCount
                             val i = (y / rowHeight).toInt()
                             click(i)
@@ -539,7 +539,7 @@ fun ShareLayout(graphicsLayer: GraphicsLayer, state: BusState.OK, part: PartOfCo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Name("${state.lineNumber}", suffix = "/${state.busName.bus()}")
-        VehicleIcon(state.lineTraction, state.vehicleTraction, Modifier.padding(horizontal = 8.dp))
+        VehicleIcon(state.lineTraction, modifier = Modifier.padding(horizontal = 8.dp), state.vehicleTraction)
 
         if (state.online?.running?.delay != null) DelayBubble(state.online.running.delay)
         if (state.vehicleNumber != null) Vehicle(

@@ -27,9 +27,8 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.datetime.atDate
 import kotlinx.datetime.atTime
-import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalTime::class)
+@Suppress("unused")
 class ConnectionSearchViewModel(
     private val repo: SpojeRepository,
     private val onlineRepository: OnlineRepository,

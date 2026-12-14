@@ -106,7 +106,6 @@ fun Chooser(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ChooserScreen(
     state: ChooserState,
@@ -250,7 +249,6 @@ fun ChooserScreen(
     }
 }
 
-@OptIn(ExperimentalTime::class)
 @Preview
 @Composable
 fun ChooserPreview() {

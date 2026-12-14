@@ -53,7 +53,7 @@ import kotlin.time.Duration.Companion.minutes
 
 sealed interface TimetableEvent {
     data class StopClick(val stopName: String, val time: LocalDateTime) : TimetableEvent
-    data class TimetableClick(val line: LongLine, val stop: String, val platform: Platform, val direction: Direction,) : TimetableEvent
+    data class TimetableClick(val line: LongLine, val stop: String, val platform: Platform, val direction: Direction) : TimetableEvent
 }
 
 @Composable
@@ -96,7 +96,7 @@ fun Timetable(
     }
     val animatedDistance = animateFloatAsState(distance, label = "HeightAnimation")
 
-    filteredStops.forEachIndexed { index, (indexOnBus, stop) ->
+    filteredStops.forEachIndexed { index, [indexOnBus, stop] ->
         val isFirst = indexOnBus == 0
         val isLast = indexOnBus == lastIndex
         val passed = traveledSegments >= indexOnBus

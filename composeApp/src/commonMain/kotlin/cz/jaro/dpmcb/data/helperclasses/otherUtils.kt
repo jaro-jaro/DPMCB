@@ -27,7 +27,7 @@ private const val OnSecondaryClickModifierNoParamError =
             "cancelled and a new effect launched for the new key."
 // This deprecated-error function shadows the varargs overload so that the varargs version
 // is not used without key parameters.
-@Suppress("UnusedReceiverParameter")
+@Suppress("UnusedReceiverParameter", "ModifierFactoryUnreferencedReceiver")
 @Deprecated(OnSecondaryClickModifierNoParamError, level = DeprecationLevel.ERROR)
 fun Modifier.onSecondaryClick(onClick: (event: PointerEvent) -> Unit): Modifier =
     error(OnSecondaryClickModifierNoParamError)

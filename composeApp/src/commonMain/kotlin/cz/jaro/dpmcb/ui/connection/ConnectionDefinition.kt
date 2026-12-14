@@ -37,7 +37,6 @@ value class ConnectionDefinition(val list: List<ConnectionPartDefinition>) : Lis
     override fun toString() = list.toString()
 }
 
-@OptIn(ExperimentalSerializationApi::class, InternalSerializationApi::class)
 class ConnectionDefinitionSerializer : KSerializer<ConnectionDefinition> {
     override val descriptor = PrimitiveSerialDescriptor("ConnectionDefinition", PrimitiveKind.STRING)
 
@@ -61,7 +60,7 @@ class ConnectionDefinitionSerializer : KSerializer<ConnectionDefinition> {
             val bus = split[0]
             val busName = BusName(bus.split("-").joinToString("/"))
             val part = split[1]
-            val (start, end) = part.split("..").map { it.toInt() }
+            val [start, end] = part.split("..").map { it.toInt() }
             val offset = split.getOrElse(2) { "0" }
             val date = if (p == null) offset.parseDate() else p.second + offset.toInt().dayPeriod
             ConnectionPartDefinition(busName, date, start, end) to date

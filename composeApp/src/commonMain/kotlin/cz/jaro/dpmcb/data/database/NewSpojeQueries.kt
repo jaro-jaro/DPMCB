@@ -180,43 +180,43 @@ class SpojeDataSourceImpl(
         override suspend fun seqGroups() =
             sq.allSeqGroups().awaitAsList()
 
-        @Suppress("RETURN_VALUE_NOT_USED")
+        @Suppress("RETURN_VALUE_NOT_USED_COERCION")
         override suspend fun insertConnStops(connStops: List<ConnStop>) =
             sq.transaction(false) {
                 connStops.forEach { sq.insertConnStop(it) }
             }
 
-        @Suppress("RETURN_VALUE_NOT_USED")
+        @Suppress("RETURN_VALUE_NOT_USED_COERCION")
         override suspend fun insertStops(stops: List<Stop>) =
             sq.transaction(false) {
                 stops.forEach { sq.insertStop(it) }
             }
 
-        @Suppress("RETURN_VALUE_NOT_USED")
+        @Suppress("RETURN_VALUE_NOT_USED_COERCION")
         override suspend fun insertTimeCodes(timeCodes: List<TimeCode>) =
             sq.transaction(false) {
                 timeCodes.forEach { sq.insertTimeCode(it) }
             }
 
-        @Suppress("RETURN_VALUE_NOT_USED")
+        @Suppress("RETURN_VALUE_NOT_USED_COERCION")
         override suspend fun insertLines(lines: List<Line>) =
             sq.transaction(false) {
                 lines.forEach { sq.insertLine(it) }
             }
 
-        @Suppress("RETURN_VALUE_NOT_USED")
+        @Suppress("RETURN_VALUE_NOT_USED_COERCION")
         override suspend fun insertConns(conns: List<Conn>) =
             sq.transaction(false) {
                 conns.forEach { sq.insertConn(it) }
             }
 
-        @Suppress("RETURN_VALUE_NOT_USED")
+        @Suppress("RETURN_VALUE_NOT_USED_COERCION")
         override suspend fun insertSeqOfConns(seqsOfBuses: List<SeqOfConn>) =
             sq.transaction(false) {
                 seqsOfBuses.forEach { sq.insertSeqOfConn(it) }
             }
 
-        @Suppress("RETURN_VALUE_NOT_USED")
+        @Suppress("RETURN_VALUE_NOT_USED_COERCION")
         override suspend fun insertSeqGroups(seqGroups: List<SeqGroup>) =
             sq.transaction(false) {
                 seqGroups.forEach { sq.insertSeqGroup(it) }

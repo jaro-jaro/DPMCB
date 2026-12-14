@@ -29,7 +29,7 @@ class ValueColumnAdapter<T : Any, S>(
     override fun encode(value: T): S = value.getter()
 }
 
-class AliasColumnAdapter<T : Any>() : ColumnAdapter<T, T> {
+class AliasColumnAdapter<T : Any> : ColumnAdapter<T, T> {
     override fun decode(databaseValue: T): T = databaseValue
     override fun encode(value: T): T = value
 }

@@ -1,4 +1,4 @@
-@file:Suppress("MemberVisibilityCanBePrivate", "unused")
+@file:Suppress("MemberVisibilityCanBePrivate", "unused", "DSL_MARKER_APPLIED_TO_WRONG_TARGET")
 
 package cz.jaro.dpmcb.data.helperclasses
 

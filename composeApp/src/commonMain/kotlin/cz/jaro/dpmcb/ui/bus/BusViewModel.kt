@@ -44,7 +44,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalTime::class)
 class BusViewModel(
     private val repo: SpojeRepository,
     onlineRepo: OnlineRepository,
@@ -64,7 +63,7 @@ class BusViewModel(
         val validity = repo.lineValidity(busName, date)
         val serializedDate = localDateTypePair.second.serializeAsValue(date)
         if (!runsAt(date)) {
-            val (timeCodes, fixedCodes) = repo.codes(busName, date)
+            val [timeCodes, fixedCodes] = repo.codes(busName, date)
             return@combine BusState.DoesNotRun(
                 busName = busName,
                 date = date,
@@ -164,7 +163,7 @@ class BusViewModel(
         }
     }
 
-    private val onlineState = (if (date == SystemClock.todayHere()) onlineRepo.bus(busName).map { (onlineConn, onlineTimetable) ->
+    private val onlineState = (if (date == SystemClock.todayHere()) onlineRepo.bus(busName).map { [onlineConn, onlineTimetable] ->
         OnlineBusState(
             delay = onlineConn?.delayMin?.toDouble()?.minutes,
             onlineTimetable = onlineTimetable,

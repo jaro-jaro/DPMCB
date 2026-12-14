@@ -1,5 +1,4 @@
 @file:Suppress("MemberVisibilityCanBePrivate", "unused")
-@file:OptIn(ExperimentalTime::class)
 
 package cz.jaro.dpmcb.data.helperclasses
 

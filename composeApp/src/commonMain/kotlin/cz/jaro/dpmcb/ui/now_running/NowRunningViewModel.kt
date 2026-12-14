@@ -31,7 +31,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalTime::class)
 class NowRunningViewModel(
     private val repo: SpojeRepository,
     onlineRepo: OnlineRepository,
@@ -87,7 +86,7 @@ class NowRunningViewModel(
     private val onlineList = onlineRepo.nowRunningBuses().combine(repo.vehicleNumbersOnSequences) { onlineConns, vehicles ->
         val buses = repo.nowRunningBusDetails(onlineConns.keys, SystemClock.todayHere())
         onlineConns
-            .mapNotNull { (name, onlineConn) ->
+            .mapNotNull { [name, onlineConn] ->
                 val bus = buses[name] ?: return@mapNotNull null
                 val indexOnLine = bus.stops.indexOfLast { it.time == onlineConn.nextStop }
                 val vehicle = vehicles[SystemClock.todayHere()]?.get(bus.sequence)
@@ -116,7 +115,7 @@ class NowRunningViewModel(
     private val offlineList = repo.nowRunning.combine(repo.vehicleNumbersOnSequences) { busNames, vehicles ->
         repo.nowRunningBusDetails(busNames, SystemClock.todayHere()).values
             .map { bus ->
-                val (indexOnLine, nextStop) = bus.stops.withIndex().find { SystemClock.timeHere() < it.value.time } ?: bus.stops.withIndex()
+                val [indexOnLine, nextStop] = bus.stops.withIndex().find { SystemClock.timeHere() < it.value.time } ?: bus.stops.withIndex()
                     .last()
                 val vehicle = vehicles[SystemClock.todayHere()]?.get(bus.sequence)
                 RunningConnPlus(

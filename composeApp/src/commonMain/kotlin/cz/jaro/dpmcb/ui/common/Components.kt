@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package cz.jaro.dpmcb.ui.common
 
 import androidx.compose.foundation.Canvas
@@ -165,7 +167,7 @@ import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.vectorResource
 import kotlin.random.Random
 import kotlin.time.Duration
-import kotlin.time.ExperimentalTime
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
 
 @Composable
@@ -231,8 +233,8 @@ fun backgroundColorFor(contentColor: Color) =
 @OptIn(ExperimentalMaterial3Api::class)
 fun VehicleIcon(
     lineTraction: Traction,
-    vehicleTraction: Traction? = null,
     modifier: Modifier = Modifier,
+    vehicleTraction: Traction? = null,
     colorOverride: Color? = null,
 ) {
     val icon = remember(vehicleTraction, lineTraction) {
@@ -273,9 +275,9 @@ fun VehicleIcon(
 
 @Composable
 fun VI(lineTraction: Traction, vehicleTraction: Traction) = Row(verticalAlignment = Alignment.CenterVertically) {
-    VehicleIcon(lineTraction, null)
+    VehicleIcon(lineTraction)
     Icon(Icons.AutoMirrored.Default.ArrowRightAlt, null)
-    VehicleIcon(lineTraction, vehicleTraction)
+    VehicleIcon(lineTraction, vehicleTraction = vehicleTraction)
 }
 
 @Preview
@@ -506,7 +508,7 @@ else
         tint = tint
     )
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalTime::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DateSelector(
     date: LocalDate,
@@ -595,7 +597,6 @@ fun DateSelector(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TextField(
     state: TextFieldState,
@@ -611,7 +612,6 @@ fun TextField(
     suffix: @Composable (() -> Unit)? = null,
     supportingText: @Composable (() -> Unit)? = null,
     isError: Boolean = false,
-    visualTransformation: VisualTransformation = VisualTransformation.None,
     singleLine: Boolean = false,
     shape: Shape = TextFieldDefaults.shape,
     colors: TextFieldColors = TextFieldDefaults.colors(),
@@ -641,7 +641,7 @@ fun TextField(
             enabled = enabled,
             readOnly = readOnly,
             textStyle = mergedTextStyle,
-            cursorBrush = SolidColor(colors.cursorColor(isError).value),
+            cursorBrush = SolidColor(colors.cursorColor(isError)),
             keyboardOptions = keyboardOptions,
             interactionSource = interactionSource,
             inputTransformation = inputTransformation,
@@ -653,7 +653,7 @@ fun TextField(
             decorator = { innerTextField ->
                 TextFieldDefaults.DecorationBox(
                     value = state.text.toString(),
-                    visualTransformation = visualTransformation,
+                    visualTransformation = VisualTransformation.None,
                     innerTextField = innerTextField,
                     placeholder = placeholder,
                     label = label,
@@ -667,7 +667,7 @@ fun TextField(
                     enabled = enabled,
                     isError = isError,
                     interactionSource = interactionSource,
-                    colors = colors
+                    colors = colors,
                 )
             }
         )
@@ -691,11 +691,6 @@ private fun TextFieldColors.textColor(
     return rememberUpdatedState(targetValue)
 }
 
-@Composable
-private fun TextFieldColors.cursorColor(isError: Boolean): State<Color> {
-    return rememberUpdatedState(if (isError) errorCursorColor else cursorColor)
-}
-
 private val TextFieldColors.selectionColors: TextSelectionColors
     @Composable get() = textSelectionColors
 
@@ -707,7 +702,7 @@ fun Modifier.autoFocus(vararg keys: Any? = arrayOf()) = composed {
         snapshotFlow { windowInfo.isWindowFocused }.collect { isWindowFocused ->
             if (isWindowFocused) {
                 awaitFrame()
-                delay(250)
+                delay(250.milliseconds)
                 focusRequester.requestFocus()
             }
         }
@@ -716,7 +711,6 @@ fun Modifier.autoFocus(vararg keys: Any? = arrayOf()) = composed {
     focusRequester(focusRequester)
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimePickerDialog(
     onDismissRequest: () -> Unit,
@@ -734,7 +728,7 @@ fun TimePickerDialog(
     properties = properties,
 ) {
     Surface(
-        modifier = Modifier.Companion
+        modifier = Modifier
             .requiredWidth(360.0.dp)
             .heightIn(min = 40.0.dp),
         shape = shape,
@@ -756,7 +750,7 @@ fun TimePickerDialog(
                     LocalContentColor provides MaterialTheme.colorScheme.primary,
                     LocalTextStyle provides mergedStyle,
                 ) {
-                    Row(modifier = Modifier.Companion.height(40.dp).fillMaxWidth()) {
+                    Row(modifier = Modifier.height(40.dp).fillMaxWidth()) {
                         dismissButton?.invoke()
                         Spacer(modifier = Modifier.weight(1f))
                         confirmButton()

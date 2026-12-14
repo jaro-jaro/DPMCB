@@ -16,5 +16,5 @@ fun interface UserOnlineManager {
     @JsName("isOnlineFlow")
     val isOnline: StateFlow<Boolean>
         get() = ({ isOnline() })
-        .asRepeatingStateFlow(coroutineScope, started = SharingStarted.Companion.Lazily)
+        .asRepeatingStateFlow(coroutineScope, started = SharingStarted.Lazily)
 }

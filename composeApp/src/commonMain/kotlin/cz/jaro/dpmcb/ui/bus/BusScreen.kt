@@ -104,7 +104,7 @@ fun BusScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Name("${state.lineNumber}", suffix = "/${state.busName.bus()}")
-                        VehicleIcon(state.lineTraction, state.vehicleTraction, Modifier.padding(horizontal = 8.dp))
+                        VehicleIcon(state.lineTraction, modifier = Modifier.padding(horizontal = 8.dp), state.vehicleTraction)
 //                        Wheelchair(
 //                            lowFloor = state.lowFloor,
 //                            confirmedLowFloor = state.online?.running?.confirmedLowFloor,
@@ -141,7 +141,7 @@ fun BusScreen(
                     ) {
                         SequenceRow(onEvent, state.sequenceName, state.nextBus != null, state.previousBus != null)
                         if (state.restriction) Restriction()
-                        if ((state.online == null || state.online.running == null) && state.shouldBeOnline) Error()
+                        if (state.online?.running == null && state.shouldBeOnline) Error()
                         OutlinedCard(
                             modifier = Modifier
                                 .fillMaxWidth()

@@ -8,11 +8,12 @@ plugins {
 android {
     namespace = "cz.jaro.dpmcb"
     compileSdk = libs.versions.android.compileSdk.get().toInt()
+    compileSdkMinor = libs.versions.android.compileSdkMinor.get().toInt()
 
     defaultConfig {
         applicationId = "cz.jaro.dpmcb"
         minSdk = libs.versions.android.minSdk.get().toInt()
-        targetSdk = 36
+        targetSdk = 37
         versionCode = libs.versions.appVersionCode.get().toInt()
         versionName = libs.versions.appVersionName.get()
 
@@ -60,14 +61,8 @@ android {
 
 kotlin {
     compilerOptions {
-        freeCompilerArgs.add("-Xnested-type-aliases")
-        freeCompilerArgs.add("-Xcontext-parameters")
-        freeCompilerArgs.add("-Xwhen-guards")
-        freeCompilerArgs.add("-Xmulti-dollar-interpolation")
         freeCompilerArgs.add("-Xexpect-actual-classes")
         freeCompilerArgs.add("-Xcontext-sensitive-resolution")
-        freeCompilerArgs.add("-Xexplicit-backing-fields")
-        freeCompilerArgs.add("-Xenable-suspend-function-exporting")
         freeCompilerArgs.add("-Xreturn-value-checker=full")
     }
 }

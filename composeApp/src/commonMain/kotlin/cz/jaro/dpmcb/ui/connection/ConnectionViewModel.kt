@@ -33,7 +33,6 @@ import kotlinx.datetime.atDate
 import kotlin.jvm.JvmName
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.ExperimentalTime
 
 class ConnectionViewModel(
     private val repo: SpojeRepository,
@@ -71,7 +70,7 @@ class ConnectionViewModel(
     private suspend fun loadInfo(
         def: ConnectionDefinition,
     ) {
-        def.groupBy { it.date }.forEach { (date, buses) ->
+        def.groupBy { it.date }.forEach { [date, buses] ->
             val busNames = buses.map { it.busName }.toSet()
             val new = busNames - info.value.keys
             val values = repo.connectionBusInfo(new, date).map {
@@ -95,8 +94,8 @@ class ConnectionViewModel(
                 val def = args.def
                 val first = def.first()
                 val last = def.last()
-                val (firstBus, firstStops) = info.getValue(first.busName)
-                val (lastBus, lastStops) = info.getValue(last.busName)
+                val [firstBus, firstStops] = info.getValue(first.busName)
+                val [lastBus, lastStops] = info.getValue(last.busName)
                 val start = firstStops[first.start]
                 val end = lastStops[last.end]
                 return@map CommonConnectionSearcher(
@@ -113,20 +112,19 @@ class ConnectionViewModel(
     private val alternatives = combine(definition, info, ::createDataFromDefinition)
         .stateInViewModel(SharingStarted.WhileSubscribed(5.seconds), ConnectionData(Alternatives(), definition.value.currentCoordinates))
 
-    @OptIn(ExperimentalTime::class)
-    val state = alternatives.mapState { (alternatives, coordinates) ->
-        if (alternatives.isEmpty()) return@mapState null
+    val state = alternatives.mapState { (rootAlternatives, currentCoordinates) ->
+        if (rootAlternatives.isEmpty()) return@mapState null
 
-        val first = alternatives[coordinates.first()].part ?: return@mapState null
-        val last = alternatives[coordinates].part ?: return@mapState null
+        val first = rootAlternatives[currentCoordinates.first()].part ?: return@mapState null
+        val last = rootAlternatives[currentCoordinates].part ?: return@mapState null
         val start = first.departure.atDate(first.date)
         val end = last.arrival.atDate(last.date)
 
         ConnectionState(
-            buses = alternatives,
+            buses = rootAlternatives,
             length = end - start,
             start = start,
-            coordinates = coordinates,
+            coordinates = currentCoordinates,
         )
     }
 
@@ -186,7 +184,7 @@ class ConnectionViewModel(
         info: Map<BusName, Map.Entry<ConnectionBusInfo, List<StopNameTime>>>,
         previousPartEnd: Pair<LocalDateTime, Platform?>?,
     ): Pair<Pair<LocalDateTime, Platform?>?, ConnectionBus?> {
-        val (bus, stops) = info[busName] ?: return (null to null)
+        val [bus, stops] = info[busName] ?: return (null to null)
         val start = stops[start]
         val end = stops[end]
         val stopNames = stops.map { it.name }
@@ -228,7 +226,7 @@ class ConnectionViewModel(
         coordinates: Coordinates = emptyList(),
         previousPartEnd: Pair<LocalDateTime, Platform?>? = null,
     ): Alternatives = mapIndexed { i, def ->
-        val (thisPartEnd, part) =
+        val [thisPartEnd, part] =
             def.part.toConnectionBus(info, previousPartEnd)
 
         ConnectionTreeNode(
@@ -265,6 +263,6 @@ private fun AlternativesDefinition.addAt(coordinates: Coordinates, tree: TreeDef
     if (coordinates.isEmpty()) return this + tree
     val first = coordinates.first()
     val rest = coordinates.drop(1)
-    val (before, now, after) = divide(first)
+    val [before, now, after] = divide(first)
     return before + now.copy(next = now.next.addAt(rest, tree)) + after
 }

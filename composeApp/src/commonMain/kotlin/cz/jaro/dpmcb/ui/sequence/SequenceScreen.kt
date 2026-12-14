@@ -128,7 +128,7 @@ fun SequenceScreen(
                         Modifier.weight(1F, fill = false).padding(end = 8.dp),
                         prefix = state.sequenceName.substring(0, i)
                     )
-                    if (state.lineTraction != null) VehicleIcon(state.lineTraction, state.vehicleTraction)
+                    if (state.lineTraction != null) VehicleIcon(state.lineTraction, vehicleTraction = state.vehicleTraction)
 //                    if (state.online?.confirmedLowFloor != null) Wheelchair(
 //                        lowFloor = state.online.confirmedLowFloor,
 //                        confirmedLowFloor = state.online.confirmedLowFloor,

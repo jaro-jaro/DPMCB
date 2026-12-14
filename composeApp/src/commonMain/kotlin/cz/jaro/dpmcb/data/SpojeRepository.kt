@@ -158,14 +158,14 @@ class SpojeRepository(
             val before = sequence?.let { seq ->
                 buildList {
                     if (seq.modifiers().part() == 2 && seq.generic() !in dividedSequencesWithMultipleBuses) add(seq.withPart(1))
-                    addAll(sequenceConnections.filter { (_, s2) -> s2 == seq }.map { (s1, _) -> s1 })
+                    addAll(sequenceConnections.filter { [_, s2] -> s2 == seq }.map { [s1, _] -> s1 })
                 }
             }
 
             val after = sequence?.let { seq ->
                 buildList {
                     if (seq.modifiers().part() == 1 && seq.generic() !in dividedSequencesWithMultipleBuses) add(seq.withPart(2))
-                    addAll(sequenceConnections.filter { (s1, _) -> s1 == seq }.map { (_, s2) -> s2 })
+                    addAll(sequenceConnections.filter { [s1, _] -> s1 == seq }.map { [_, s2] -> s2 })
                 }
             }
 
@@ -222,25 +222,25 @@ class SpojeRepository(
             .groupBy {
                 it.connName
             }
-            .filter { (_, codes) ->
+            .filter { [_, codes] ->
                 runsAt(
                     timeCodes = codes.map { RunsFromTo(it.type, it.validFrom..it.validTo) },
                     fixedCodes = codes.first().fixedCodes,
                     date = date,
                 )
             }
-            .mapValues { (_, codes) ->
+            .mapValues { [_, codes] ->
                 codes.distinctBy { it.stopName to it.stopIndexOnLine }
             }
-            .flatMap { (_, stops) ->
+            .flatMap { [_, stops] ->
                 val stopNames = stops.map { it.stopName }
                 stops.withIndex()
                     .filter { it.value.stopName == thisStop }
                     .filter { it.index < stops.lastIndex && StopType(it.value.stopFixedCodes).canGetOn }
-                    .filter { (_, stop) ->
+                    .filter { [_, stop] ->
                         stop.platform != null
                     }
-                    .map { (i, stop) ->
+                    .map { [i, stop] ->
                         val destination = middleDestination(line, stopNames, i)
                         Quadruple(
                             destination ?: stops.last().stopName,
@@ -256,14 +256,14 @@ class SpojeRepository(
             .let { endStops ->
                 val total = endStops.count().toFloat()
                 endStops.countMembers()
-                    .mapValues { (_, count) ->
+                    .mapValues { [_, count] ->
                         count / total
                     }
                     .filterValues {
                         it >= .1F
                     }
                     .keys
-                    .groupBy({ (_, platform, direction) -> platform to direction }, { (stop) -> stop })
+                    .groupBy({ [_, platform, direction] -> platform to direction }, { [stop] -> stop })
                     .entries
                     .sortedBy { it.key.second }
                     .sortedBy { it.key.first }
@@ -282,14 +282,14 @@ class SpojeRepository(
             .groupBy {
                 it.connName
             }
-            .filter { (_, codes) ->
+            .filter { [_, codes] ->
                 runsAt(
                     timeCodes = codes.map { RunsFromTo(it.type, it.validFrom..it.validTo) },
                     fixedCodes = codes.first().fixedCodes,
                     date = date,
                 )
             }
-            .flatMap { (_, codes) ->
+            .flatMap { [_, codes] ->
                 codes.mapNotNull { it.platform }
             }
             .distinct()
@@ -313,14 +313,14 @@ class SpojeRepository(
             .groupBy {
                 it.connName
             }
-            .filter { (_, codes) ->
+            .filter { [_, codes] ->
                 runsAt(
                     timeCodes = codes.map { RunsFromTo(it.type, it.validFrom..it.validTo) },
                     fixedCodes = codes.first().fixedCodes,
                     date = date,
                 )
             }
-            .flatMap { (busName, codes) ->
+            .flatMap { [busName, codes] ->
                 val stops = codes.map { Triple(it.stopName, it.time, it.platform) }.distinct()
                 val middleDestination = if (isOneWay) findMiddleStop(stops.map { it.first }) else null
 
@@ -331,10 +331,10 @@ class SpojeRepository(
                 }
 
                 stopsOnThisPart
-                    .filter { (stopName, _, stopPlatform) ->
+                    .filter { [stopName, _, stopPlatform] ->
                         stopName == thisStop && stopPlatform == platform
                     }
-                    .map { (_, time) ->
+                    .map { [_, time] ->
                         BusInTimetable(
                             departure = time!!,
                             busName = busName,
@@ -370,12 +370,12 @@ class SpojeRepository(
             .groupBy {
                 it.connName to it.tab
             }
-            .filter { (a, _) ->
-                val (connName, tab) = a
+            .filter { [a, _] ->
+                val [connName, tab] = a
                 val nowUsedTable = nowUsedTable(date, connName.line()).await()
                 nowUsedTable == tab
             }
-            .map { (_, stops) ->
+            .map { [_, stops] ->
                 val noCodes = stops.distinctBy {
                     it.copy(fixedCodes = "", type = DoesNotRun, validFrom = SystemClock.todayHere(), validTo = SystemClock.todayHere())
                 }
@@ -442,12 +442,12 @@ class SpojeRepository(
 
         val before = buildList {
             if (seq.modifiers().part() == 2 && seq.generic() !in dividedSequencesWithMultipleBuses) add(seq.withPart(1))
-            addAll(sequenceConnections.filter { (_, s2) -> s2 == seq }.map { (s1, _) -> s1 })
+            addAll(sequenceConnections.filter { [_, s2] -> s2 == seq }.map { [s1, _] -> s1 })
         }
 
         val after = buildList {
             if (seq.modifiers().part() == 1 && seq.generic() !in dividedSequencesWithMultipleBuses) add(seq.withPart(2))
-            addAll(sequenceConnections.filter { (s1, _) -> s1 == seq }.map { (_, s2) -> s2 })
+            addAll(sequenceConnections.filter { [s1, _] -> s1 == seq }.map { [_, s2] -> s2 })
         }
 
         return Sequence(
@@ -516,7 +516,7 @@ class SpojeRepository(
             ).work()
             val count = all.sumOf { it.first.size } * 1F
             var done = 0
-            all.forEach { (group, label) ->
+            all.forEach { [group, label] ->
                 val groupCount = group.size * 1F
                 var groupDone = 0
                 progress(0F, label, 0F)
@@ -561,7 +561,7 @@ class SpojeRepository(
         q().departures(stop, tablesOfDay(date).await(), groupsOfDay(date).await())
             .groupBy { it.line / it.connNumber to it.stopIndexOnLine }
             .map { Triple(it.key.first, it.key.second, it.value) }
-            .filter { (_, _, list) ->
+            .filter { [_, _, list] ->
                 val timeCodes = list.map { RunsFromTo(it.type, it.validFrom..it.validTo) }.distinctBy { it.type to it.`in`.toString() }
                 runsAt(timeCodes, list.first().fixedCodes, date)
             }
@@ -570,7 +570,7 @@ class SpojeRepository(
                 val connStops = q().connStops(list.map { it.first }, tablesOfDay(date).await())
                 list.map { Quadruple(it.first, it.second, it.third, connStops[it.first]!!) }
             }
-            .map { (connName, stopIndexOnLine, info, stops) ->
+            .map { [connName, stopIndexOnLine, info, stops] ->
                 Departure(
                     name = info.name,
                     time = info.time!!,
@@ -586,7 +586,7 @@ class SpojeRepository(
                 )
             }
 
-    private val oneWayLines = scope.async { -> q().oneDirectionLines() }
+    private val oneWayLines = scope.async { q().oneDirectionLines() }
 
     suspend fun isOneWay(line: LongLine) = line in oneWayLines.await()
 
@@ -596,8 +596,7 @@ class SpojeRepository(
         val list = q().codes(connName, tab)
             .map { RunsFromTo(it.type, it.validFrom..it.validTo) to it.fixedCodes }
 
-        if (list.isEmpty()) false
-        else runsAt(
+        list.isNotEmpty() && runsAt(
             timeCodes = list.map { it.first },
             fixedCodes = list.first().second,
             date = datum,
@@ -631,7 +630,7 @@ class SpojeRepository(
             tabs = tablesOfDay(date).await(),
         )
         // future: codes: Map<BusName, Map<Table, List<CodesOfBus>>>
-        codes.mapValues { (_, codes) ->
+        codes.mapValues { [_, codes] ->
             { date: LocalDate ->
                 runsAt(
                     codes.map { RunsFromTo(it.type, it.validFrom..it.validTo) },
@@ -658,18 +657,18 @@ class SpojeRepository(
             groups = groupsOfDay(date).await(),
             tabs = tablesOfDay(date).await(),
         )
-            .mapValues { (_, conns) ->
-                conns.filter { (_, codes) ->
+            .mapValues { [_, conns] ->
+                conns.filter { [_, codes] ->
                     runsAt(
                         timeCodes = codes.map { RunsFromTo(it.type, it.validFrom..it.validTo) },
                         fixedCodes = codes.first().fixedCodes,
                         date = date,
                     )
-                }.map { (busName) ->
+                }.map { [busName] ->
                     busName
                 }
             }
-            .filter { (_, conns) ->
+            .filter { [_, conns] ->
                 conns.isNotEmpty()
             }
     }
@@ -682,7 +681,7 @@ class SpojeRepository(
                 tabs = tablesOfDay(SystemClock.todayHere()).await(),
             )
 
-            sequences.mapValues { (_, buses) ->
+            sequences.mapValues { [_, buses] ->
                 buses.map { it to times[it]!! }
             }
         }
@@ -693,7 +692,7 @@ class SpojeRepository(
                 buses.first().second.start.atDate(SystemClock.todayHere()) - 30.minutes < SystemClock.nowHere()
                         && SystemClock.timeHere() < buses.last().second.end
             }
-            .mapValues { (_, buses) ->
+            .mapValues { [_, buses] ->
                 buses.find { SystemClock.timeHere() < it.second.end }?.first ?: buses.last().first
             }
             .values
@@ -712,7 +711,7 @@ class SpojeRepository(
     suspend fun nowRunningBusDetails(busNames: Set<BusName>, date: LocalDate) =
         q().nowRunningBuses(busNames, groupsOfDay(date).await(), tablesOfDay(date).await())
             .entries
-            .associate { (conn, stops) ->
+            .associate { [conn, stops] ->
                 conn.connName to NowRunning(
                     busName = conn.connName,
                     lineNumber = conn.line,
@@ -729,8 +728,8 @@ class SpojeRepository(
     )
 }
 
-fun MutableStopGraph.toStopGraph(): StopGraph = mapValues { (_, set) -> set.toList() }
-fun StopGraph.toMutableStopGraph(): MutableStopGraph = mapValues { (_, set) -> set.toMutableList() }.toMutableMap()
+fun MutableStopGraph.toStopGraph(): StopGraph = mapValues { [_, set] -> set.toList() }
+fun StopGraph.toMutableStopGraph(): MutableStopGraph = mapValues { [_, set] -> set.toMutableList() }.toMutableMap()
 
 fun emptyStopGraph(): StopGraph = emptyMap()
 fun mutableStopGraphOf(): MutableStopGraph = mutableMapOf()
@@ -740,9 +739,9 @@ private fun createStopGraph(
 ): StopGraph {
     val stopGraph = mutableStopGraphOf()
 
-    connStops.forEach { (bus, stops) ->
+    connStops.forEach { [bus, stops] ->
         val indexed = stops.withIndex().toList()
-        indexed.windowed(2).forEach { (thisStop, nextStop) ->
+        indexed.windowed(2).forEach { [thisStop, nextStop] ->
             val start = if (StopType(thisStop.value.fixedCodes).canGetOn) thisStop
             else indexed.take(thisStop.index).findLast { StopType(thisStop.value.fixedCodes).canGetOn } ?: return@forEach
             val end = if (StopType(nextStop.value.fixedCodes).canGetOff) nextStop
@@ -761,7 +760,7 @@ private fun createStopGraph(
         }
     }
 
-    val g: StopGraph = stopGraph.mapValues { (_, e) ->
+    val g: StopGraph = stopGraph.mapValues { [_, e] ->
         e.sortedBy { it.departure }
     }/*.toList().sortedBy { it.first }.toMap()*/
 

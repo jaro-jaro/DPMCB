@@ -1,3 +1,5 @@
+@file:Suppress("DSL_MARKER_APPLIED_TO_WRONG_TARGET")
+
 package cz.jaro.dpmcb.data
 
 import androidx.compose.runtime.Composable
@@ -20,9 +22,8 @@ import cz.jaro.dpmcb.ui.now_running.NowRunningViewModel
 import cz.jaro.dpmcb.ui.sequence.SequenceViewModel
 import cz.jaro.dpmcb.ui.settings.SettingsViewModel
 import cz.jaro.dpmcb.ui.timetable.TimetableViewModel
-import org.koin.compose.LocalKoinApplication
+import org.koin.compose.getKoin
 import org.koin.core.KoinApplication
-import org.koin.core.annotation.KoinInternalApi
 import org.koin.core.context.startKoin
 import org.koin.core.module.KoinApplicationDslMarker
 import org.koin.core.module.Module
@@ -61,9 +62,8 @@ val commonModule = module(true) {
     single<SpojeDataSource> { SpojeDataSourceImpl(get(), get()) }
 }
 
-@OptIn(KoinInternalApi::class)
 @Composable
 inline fun <reified VM : ViewModel> viewModel(vararg params: Any? = arrayOf()): VM {
-    val koin = LocalKoinApplication.current.getValue()
+    val koin = getKoin()
     return androidx.lifecycle.viewmodel.compose.viewModel<VM>(initializer = { koin.get<VM> { parametersOf(*params) } })
 }

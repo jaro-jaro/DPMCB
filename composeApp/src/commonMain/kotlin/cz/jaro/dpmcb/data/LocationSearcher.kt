@@ -99,7 +99,7 @@ object LocationSearcher {
             .map {
                 Point(it.x, it.y) to it.n
             }
-            .fold(emptyList<StopSegmentLine>()) { result, (point, name) ->
+            .fold(emptyList<StopSegmentLine>()) { result, [point, name] ->
                 val r = result.toMutableList()
                 if (name != null) {
                     if (r.isNotEmpty()) r[r.lastIndex] = r[r.lastIndex].copy(
@@ -120,7 +120,7 @@ object LocationSearcher {
             .mapIndexed { i, stopSegmentLine ->
                 val totalPathLength = stopSegmentLine.lines.sumOf { it.length }
                 stopSegmentLine.lines
-                    .fold(emptyList<Result>() to .0) { (resultList, pathLength), segment ->
+                    .fold(emptyList<Result>() to .0) { [resultList, pathLength], segment ->
                         val t = closestPointOnSegment(segment, targetPoint)
                         val projectedPoint = segment.pointIn(t)
                         val dist = projectedPoint from targetPoint

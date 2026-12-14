@@ -186,7 +186,7 @@ fun ColumnScope.DepartureRow(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Normal
             )
-        result.forEach { (time, busName, destination) ->
+        result.forEach { (departure, busName, destination) ->
             var showDropDown by rememberSaveable { mutableStateOf(false) }
             DropdownMenu(
                 expanded = showDropDown,
@@ -229,7 +229,7 @@ fun ColumnScope.DepartureRow(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = time.minute.let { if ("$it".length <= 1) "0$it" else "$it" },
+                    text = departure.minute.let { if ("$it".length <= 1) "0$it" else "$it" },
                     fontSize = 20.sp,
                 )
             }

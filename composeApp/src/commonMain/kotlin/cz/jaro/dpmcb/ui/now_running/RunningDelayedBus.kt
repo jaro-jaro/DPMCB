@@ -3,7 +3,6 @@ package cz.jaro.dpmcb.ui.now_running
 import cz.jaro.dpmcb.data.entities.BusName
 import cz.jaro.dpmcb.data.entities.LongLine
 import cz.jaro.dpmcb.data.entities.SequenceCode
-import cz.jaro.dpmcb.data.entities.ShortLine
 import kotlin.time.Duration
 
 data class RunningDelayedBus(

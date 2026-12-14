@@ -1,3 +1,5 @@
+@file:Suppress("DSL_MARKER_APPLIED_TO_WRONG_TARGET")
+
 package cz.jaro.dpmcb.ui.loading
 
 import androidx.lifecycle.ViewModel
@@ -63,6 +65,7 @@ import io.github.z4kn4fein.semver.toVersion
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
+import io.ktor.http.takeFrom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -79,12 +82,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.ExperimentalTime
+import kotlin.time.Duration.Companion.seconds
 
 @DslMarker
 private annotation class TimetableProcessing
 
-@OptIn(ExperimentalTime::class)
 class LoadingViewModel(
     private val repo: SpojeRepository,
     private val diagramManager: DiagramManager,
@@ -219,7 +221,7 @@ class LoadingViewModel(
         val localVersion = repo.version
 
         val onlineVersion = async {
-            withTimeoutOrNull(3_000) {
+            withTimeoutOrNull(3.seconds) {
                 client.get(versionProxy).body()
             } ?: -2
         }
@@ -270,7 +272,9 @@ class LoadingViewModel(
             infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nAnalyzování nové verze (0/$m)"
         )
 
-        val newVersion = client.get(versionProxy).body<Int>()
+        val newVersion = client.get {
+            url.takeFrom(versionProxy)
+        }.body<Int>()
 
         val connStops: MutableList<ConnStop> = mutableListOf()
         val stops: MutableList<Stop> = mutableListOf()
@@ -310,7 +314,7 @@ class LoadingViewModel(
         val sequences = json2.fromJson<SequencesFile>()
 
         sequences.extractSequences()
-            .let { (groups, sequences) ->
+            .let { [groups, sequences] ->
                 seqGroups += groups
                 seqOfConns += sequences
             }
@@ -359,7 +363,7 @@ class LoadingViewModel(
                     seqGroup = SequenceGroup.invalid,
                 )
             },
-        ).forEach { (connStopsOfTable, timeCodesOfTable, stopsOfTable, linesOfTable, connsOfTable) ->
+        ).forEach { [connStopsOfTable, timeCodesOfTable, stopsOfTable, linesOfTable, connsOfTable] ->
             connStops += connStopsOfTable
             timeCodes += timeCodesOfTable
             stops += stopsOfTable
@@ -460,7 +464,7 @@ private suspend fun Map<Table, Map<TableType, List<List<String>>>>.extractData(
         Table(LongLine(key.value.substringBefore('-').toInt() + 325_000), key.number()) // TODO: Nezávislost dat na předčíslí linky
     }
 
-    return data.map { (tab, lineData) ->
+    return data.map { [tab, lineData] ->
         scope.async {
 
             @TimetableProcessing
@@ -574,9 +578,9 @@ private suspend fun Map<Table, Map<TableType, List<List<String>>>>.extractData(
             val conns = connsA.await()
 
             val connStopsA = scope.async {
-                connStopsWithoutPlatforms.groupBy { it.tab }.flatMap { (tab, stopsOfTab) ->
+                connStopsWithoutPlatforms.groupBy { it.tab }.flatMap { [tab, stopsOfTab] ->
                     val platformsOfLine = platforms[tab.line()]
-                    stopsOfTab.groupBy { it.line / it.connNumber }.flatMap { (connName, stops) ->
+                    stopsOfTab.groupBy { it.line / it.connNumber }.flatMap { [connName, stops] ->
                         val conn = conns.find { it.tab == tab && it.name == connName }
                         val platformsOfConn = conn?.direction?.let { platformsOfLine?.get(it) }
                         stops.map { stop ->
@@ -621,12 +625,12 @@ private suspend fun Map<Table, Map<TableType, List<List<String>>>>.extractData(
 
 @TimetableProcessing
 private fun LoadingViewModel.SequencesFile.extractSequences(): Pair<List<SeqGroup>, List<SeqOfConn>> =
-    groups.map { (seqGroup, groupData) ->
+    groups.map { [seqGroup, groupData] ->
         SeqGroup(
             seqGroup = seqGroup,
             validFrom = groupData.validity.validFrom,
             validTo = groupData.validity.validTo,
-        ) to groupData.sequences.flatMap { (sequenceCode, buses) ->
+        ) to groupData.sequences.flatMap { [sequenceCode, buses] ->
             buses.mapIndexed { i, bus ->
                 SeqOfConn(
                     line = bus.line(),

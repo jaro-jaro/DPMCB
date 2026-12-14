@@ -503,7 +503,6 @@ private fun DaySwitcher(onEvent: (DeparturesEvent) -> Unit, event: DeparturesEve
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 private fun BusDeparture(
     departureState: DepartureState,
@@ -570,7 +569,7 @@ private fun BusDeparture(
                     text = departureState.platform ?: "  ",
                     fontSize = 20.sp
                 )
-                VehicleIcon(departureState.lineTraction, departureState.vehicleTraction)
+                VehicleIcon(departureState.lineTraction, vehicleTraction = departureState.vehicleTraction)
                 Text(
                     modifier = Modifier.padding(start = 8.dp),
                     text = departureState.lineNumber.toShortLine().toString(),

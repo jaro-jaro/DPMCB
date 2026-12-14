@@ -29,7 +29,6 @@ import cz.jaro.dpmcb.ui.main.Route
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.LocalDate
-import kotlin.time.ExperimentalTime
 
 class FindBusViewModel(
     private val repo: SpojeRepository,
@@ -67,14 +66,13 @@ class FindBusViewModel(
         )
     )
 
-    @OptIn(ExperimentalTime::class)
     private fun findSequenceByRegN(rn: RegistrationNumber) {
         launch {
             with(repo) {
                 val found = vehicleNumbersOnSequences.value[date]?.entries
                     .orEmpty()
                     .filter { it.value == rn }
-                    .map { (seq) ->
+                    .map { [seq] ->
                         seq to seq.seqName()
                     }
 
@@ -209,7 +207,7 @@ class FindBusViewModel(
 
                 val todayRunning = repo.todayRunningSequences(date).await().keys
 
-                val downloaded = data.flatMap { (vehicle, sequence, note) ->
+                val downloaded = data.flatMap { [vehicle, sequence, note] ->
                     val withPart = when {
                         note.contains("noc") -> sequence.withPart(1)
                         note.contains("ran") -> sequence.withPart(1)

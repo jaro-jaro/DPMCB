@@ -70,7 +70,7 @@ class SequenceViewModel(
         val sequence = repo.sequence(params.sequence, params.date)
             ?: return@info SequenceState.DoesNotExist(params.sequence, with(repo) { params.sequence.seqName() }, params.date)
 
-        val runningBus = sequence.buses.find { (_, stops) ->
+        val runningBus = sequence.buses.find { (info, stops) ->
             stops.first().time <= SystemClock.nowHere() && SystemClock.nowHere() <= stops.last().time
         }
 
@@ -126,7 +126,7 @@ class SequenceViewModel(
         if (info !is SequenceState.OK) return@combine null
 
         val runningBus = onlineConn?.let { info.buses.find { it.busName == onlineConn.name } }
-            ?: info.buses.find { (_, stops) ->
+            ?: info.buses.find { (busName, stops) ->
                 stops.first().time <= SystemClock.nowHere() && SystemClock.nowHere() <= stops.last().time
             }
 
@@ -147,7 +147,7 @@ class SequenceViewModel(
         if (traveledSegments == null) return@combine 0F
 
         val runningBus = onlineConn?.let { info.buses.find { it.busName == onlineConn.name } }
-            ?: info.buses.find { (_, stops) ->
+            ?: info.buses.find { (busName, stops) ->
                 stops.first().time <= SystemClock.nowHere() && SystemClock.nowHere() <= stops.last().time
             }
 

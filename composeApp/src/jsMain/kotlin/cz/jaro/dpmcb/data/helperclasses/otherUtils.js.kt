@@ -16,8 +16,8 @@ actual suspend fun awaitFrame() = Unit
 
 actual fun String.encodeURL() = encodeURLPath()
 
-context(logger: Logger)
 @OptIn(ExperimentalWasmJsInterop::class)
+context(logger: Logger)
 actual suspend inline fun <reified T> DatabaseReference.getValue(): T =
     dev.gitlive.firebase.database.externals.get(js).work().await().also { Unit.work(it) }.`val`().work() as T
 

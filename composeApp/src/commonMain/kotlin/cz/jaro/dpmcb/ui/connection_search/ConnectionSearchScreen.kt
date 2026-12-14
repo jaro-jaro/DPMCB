@@ -6,7 +6,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -93,7 +92,6 @@ import cz.jaro.dpmcb.ui.main.Route
 import cz.jaro.dpmcb.ui.main.getResult
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.number
-import kotlin.time.ExperimentalTime
 
 @Suppress("unused")
 @Composable
@@ -130,8 +128,7 @@ fun ConnectionSearch(
     )
 }
 
-@Suppress("AssignedValueIsNeverRead")
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class, ExperimentalTime::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ConnectionSearchScreen(
     state: ConnectionSearchState,
@@ -320,23 +317,21 @@ private fun FavouriteItem(
     onEvent: (ConnectionSearchEvent) -> Unit,
     i: Int,
 ) = ListItem(
-    headlineContent = {
-        Column {
-            f.forEach {
-                Text(text = "${it.start} -> ${it.destination}")
-            }
-        }
-    },
     Modifier.clickable {
         onEvent(
             ConnectionSearchEvent.SearchFavourite(i)
         )
     },
-)
+) {
+    Column {
+        f.forEach {
+            Text(text = "${it.start} -> ${it.destination}")
+        }
+    }
+}
 
-@Suppress("AssignedValueIsNeverRead")
 @Composable
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalTime::class)
+@OptIn(ExperimentalMaterial3Api::class)
 private fun HistoryItem(
     s: SearchSettings,
     onEvent: (ConnectionSearchEvent) -> Unit,
@@ -346,9 +341,6 @@ private fun HistoryItem(
         "${s.datetime.date.day}. ${s.datetime.date.month.number}. ${s.datetime.time.hour.two()}:${s.datetime.time.minute.two()}"
     val isInFuture = s.datetime > SystemClock.nowHere()
     ListItem(
-        headlineContent = {
-            Text(text = "${s.start} -> ${s.destination}")
-        },
         Modifier.clickable {
             onEvent(
                 ConnectionSearchEvent.SearchFromHistory(i, includeDatetime = isInFuture)
@@ -397,12 +389,13 @@ private fun HistoryItem(
         },
         colors = ListItemDefaults.colors(
             supportingColor = if (isInFuture) LocalContentColor.current else Color.Unspecified,
-        )
-    )
+        ),
+    ) {
+        Text(text = "${s.start} -> ${s.destination}")
+    }
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 private fun TextFieldButton(
     text: StopName,
     onClick: () -> Unit,

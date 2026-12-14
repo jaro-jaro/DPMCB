@@ -1,4 +1,4 @@
-@file:OptIn(InternalSerializationApi::class, ExperimentalSerializationApi::class)
+@file:OptIn(InternalSerializationApi::class)
 
 package cz.jaro.dpmcb.ui.common
 
@@ -50,8 +50,8 @@ fun NavBackStackEntry.generateRouteWithArgs() = route?.generateRouteWithArgs(des
 context(logger: Logger)
 fun NavBackStackEntry.getRoute() = route
 
-context(logger: Logger)
 @get:JvmName("getPrivateRoute")
+context(logger: Logger)
 private val NavBackStackEntry.route
     get() = try {
         Route.routes.find {

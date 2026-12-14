@@ -61,7 +61,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -143,9 +143,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.number
 import kotlin.time.Duration.Companion.milliseconds
-import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalTime::class)
 fun String.parseDate() =
     if (this == "T") SystemClock.todayHere()
     else LocalDate(
@@ -157,7 +155,6 @@ fun String.parseDate() =
 fun LocalDate.serialize() =
     "${year.atLeastDigits(4)}${month.number.atLeastDigits(2)}${day.atLeastDigits(2)}"
 
-@OptIn(ExperimentalTime::class)
 val localDateTypePair = typePair(
     parseValue = { it.parseDate() },
     serializeAsValue = {
@@ -237,9 +234,8 @@ inline fun <reified T : Route> typeMap() = when (T::class) {
     else -> emptyMap()
 }
 
-context(logger: Logger)
-@OptIn(ExperimentalTime::class)
 @Composable
+context(logger: Logger)
 fun Main(
     superNavController: NavHostController,
     args: SuperRoute.Main,
@@ -376,7 +372,6 @@ private fun NavHostController.navGraphOrNull(): () -> NavGraph? = {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 context(logger: Logger)
 fun MainScreen(
@@ -387,7 +382,7 @@ fun MainScreen(
     onEvent: (MainEvent) -> Unit,
     content: @Composable () -> Unit,
 ) {
-    val windowSizeClass = currentWindowAdaptiveInfo(true).windowSizeClass.work()
+    val windowSizeClass = currentWindowAdaptiveInfoV2().windowSizeClass.work()
 
     val widthAtLeastMedium by derivedStateOf { windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_MEDIUM_LOWER_BOUND) }
     val widthAtLeastExpanded by derivedStateOf { windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_EXPANDED_LOWER_BOUND) }
@@ -432,7 +427,6 @@ fun MainScreen(
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 private fun TopBar(
     state: MainState,
     onEvent: (MainEvent) -> Unit,
@@ -459,7 +453,6 @@ private fun TopBar(
 }
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
 private fun Drawer(
     state: MainState,
     onEvent: (MainEvent) -> Unit,
@@ -600,7 +593,6 @@ private fun Title() {
     Text(AppState.title)
 }
 
-@Suppress("AssignedValueIsNeverRead")
 @Composable
 private fun UpdateDialogs(
     isDataUpdateNeeded: Boolean,
@@ -691,7 +683,6 @@ private fun UpdateDialogs(
     }
 }
 
-@Suppress("AssignedValueIsNeverRead")
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
 private fun OtherOptions(state: MainState, onEvent: (MainEvent) -> Unit) {

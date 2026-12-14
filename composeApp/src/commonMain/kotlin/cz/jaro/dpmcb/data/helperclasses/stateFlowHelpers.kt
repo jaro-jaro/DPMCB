@@ -174,16 +174,16 @@ fun <T, R> StateFlow<T>.runningFoldState(
 ): StateFlow<R> = runningFold(initial, operation)
     .stateInViewModel(sharingStarted, initial)
 
-context(vm: ViewModel)
 @JvmName("combineStatesExt")
+context(vm: ViewModel)
 fun <T1, T2, R> StateFlow<T1>.combineStates(
     flow2: StateFlow<T2>,
     sharingStarted: SharingStarted = SharingStarted.Eagerly,
     transform: (a: T1, b: T2) -> R,
 ): StateFlow<R> = combineStates(this, flow2, sharingStarted, transform)
 
-context(vm: ViewModel)
 @JvmName("combineStatesExt")
+context(vm: ViewModel)
 fun <T1, T2, T3, R : Any> StateFlow<T1>.combineStates(
     flow2: StateFlow<T2>,
     flow3: StateFlow<T3>,
@@ -233,8 +233,8 @@ fun <T1, T2, T3, T4, T5, R> combineStates(
 ): StateFlow<R> = combine(flow, flow2, flow3, flow4, flow5, transform)
     .stateInViewModel(sharingStarted, transform(flow.value, flow2.value, flow3.value, flow4.value, flow5.value))
 
-context(vm: ViewModel)
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+context(vm: ViewModel)
 fun <T> StateFlow<StateFlow<T>>.flattenMergeStates(
     sharingStarted: SharingStarted = SharingStarted.Eagerly,
     concurrency: Int = DEFAULT_CONCURRENCY

@@ -68,11 +68,10 @@ fun LocalSettingsDataSource.pushSearchToHistory(settings: SearchSettings) {
     }
 }
 
-@OptIn(ExperimentalTime::class)
 private fun LocalSettingsDataSource.setVehicles(data: Map<LocalDate, Map<SequenceCode, RegistrationNumber>>, reliable: Boolean) {
     changeVehicleNumbersOnSequences { current ->
         current.toMutableMap().also {
-            data.forEach { (date, vehicles) ->
+            data.forEach { [date, vehicles] ->
                 if (reliable)
                     it[date] = it.getOrElse(date) { mapOf() } + vehicles
                 else
@@ -82,7 +81,6 @@ private fun LocalSettingsDataSource.setVehicles(data: Map<LocalDate, Map<Sequenc
     }
 }
 
-@OptIn(ExperimentalTime::class)
 suspend fun SpojeRepository.pushVehicles(date: LocalDate, vehicles: Map<SequenceCode, RegistrationNumber>, reliable: Boolean = true) {
     val yesterday = date - 1.dayPeriod
     val tomorrow = date + 1.dayPeriod
@@ -92,7 +90,7 @@ suspend fun SpojeRepository.pushVehicles(date: LocalDate, vehicles: Map<Sequence
             val isMorning = sequence.modifiers().part() == 2
 
             isNight && isMorning
-        }.mapKeys { (sequence) ->
+        }.mapKeys { [sequence] ->
             val yesterdayRunning =
                 todayRunningSequences(yesterday).await().keys
             val yesterdaySequence = yesterdayRunning.first {
@@ -106,7 +104,7 @@ suspend fun SpojeRepository.pushVehicles(date: LocalDate, vehicles: Map<Sequence
             val isMorning = sequence.modifiers().part() == 2
 
             isNight && !isMorning
-        }.mapKeys { (sequence) ->
+        }.mapKeys { [sequence] ->
             val tomorrowRunning =
                 todayRunningSequences(tomorrow).await().keys
             val tomorrowSequence = tomorrowRunning.first {
@@ -136,7 +134,7 @@ val LocalSettingsDataSource.sequenceTypes get() = loadedData.value.sequenceTypes
 context(m: LocalSettingsDataSource) fun SequenceModifiers.type() = typeChar()?.let { m.sequenceTypes[it] }
 
 fun LocalSettingsDataSource.lineTraction(line: LongLine, type: VehicleType) =
-    linesTraction.entries.find { (_, lines) -> line in lines }?.key
+    linesTraction.entries.find { [_, lines] -> line in lines }?.key
         ?: when (type) {
             VehicleType.TROLEJBUS -> Traction.Trolleybus
             VehicleType.AUTOBUS -> Traction.Diesel
@@ -161,7 +159,7 @@ fun LocalSettingsDataSource.getSequenceComparator(): Comparator<SequenceCode> {
 
 context(m: LocalSettingsDataSource) fun SequenceCode.seqName() = let {
     val m = modifiers()
-    val (typeNominative, typeGenitive) = m.type()?.let { type ->
+    val [typeNominative, typeGenitive] = m.type()?.let { type ->
         type.nominative to type.genitive
     } ?: ("" to "")
     buildString {
@@ -174,7 +172,7 @@ context(m: LocalSettingsDataSource) fun SequenceCode.seqName() = let {
 
 context(m: LocalSettingsDataSource) fun SequenceCode.seqConnection() = "Potenciální návaznost na " + let {
     val m = modifiers()
-    val (validityAccusative, typeGenitive) = m.type()?.let { type ->
+    val [validityAccusative, typeGenitive] = m.type()?.let { type ->
         type.accusative to type.genitive
     } ?: ("" to "")
     buildString {

@@ -2,7 +2,6 @@ package cz.jaro.dpmcb.data.database
 
 import cz.jaro.dpmcb.data.helperclasses.fromJsonElement
 import cz.jaro.dpmcb.data.helperclasses.toJsonElement
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.buildClassSerialDescriptor
@@ -19,7 +18,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.serializer
 
-@OptIn(ExperimentalSerializationApi::class)
 inline fun <reified T> supabaseSerializer(): KSerializer<T> = with(serializer<T>().descriptor) {
     object : KSerializer<T> {
         override val descriptor: SerialDescriptor = buildClassSerialDescriptor(serialName) {

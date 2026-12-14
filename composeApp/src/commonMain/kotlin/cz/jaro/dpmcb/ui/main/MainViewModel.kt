@@ -28,9 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
-import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalTime::class)
 class MainViewModel(
     private val onlineModeManager: OnlineModeManager,
     repo: SpojeRepository,
@@ -102,6 +100,7 @@ class MainViewModel(
     var currentBackStack: MutableStateFlow<StateFlow<List<NavBackStackEntry>>> = MutableStateFlow(MutableStateFlow(emptyList()))
     private val _currentBackStack = currentBackStack.flattenMergeStates()
 
+    @Suppress("UnusedExpression")
     @IgnorableReturnValue
     fun confirmDeeplink(
         confirmDeeplink: (String) -> Unit,

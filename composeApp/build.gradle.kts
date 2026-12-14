@@ -1,8 +1,9 @@
+
 import com.codingfeline.buildkonfig.compiler.FieldSpec
 import de.undercouch.gradle.tasks.download.Download
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.internal.config.LanguageFeature
+
+//import org.jetbrains.kotlin.gradle.internal.config.LanguageFeature
 
 plugins {
     alias(libs.plugins.compose.compiler)
@@ -16,7 +17,7 @@ plugins {
 }
 
 kotlin {
-    androidLibrary {
+    android {
         namespace = "cz.jaro.dpmcb"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
@@ -30,7 +31,6 @@ kotlin {
         }
     }
 
-    @OptIn(ExperimentalWasmDsl::class)
     js {
         browser()
         binaries.executable()
@@ -160,15 +160,15 @@ kotlin {
         }
         all {
             languageSettings {
-                enableLanguageFeature(LanguageFeature.NestedTypeAliases.name)
-                enableLanguageFeature(LanguageFeature.ContextParameters.name)
-                enableLanguageFeature(LanguageFeature.WhenGuards.name)
-                enableLanguageFeature(LanguageFeature.MultiDollarInterpolation.name)
-                enableLanguageFeature(LanguageFeature.ExpectActualClasses.name)
-                enableLanguageFeature(LanguageFeature.ContextSensitiveResolutionUsingExpectedType.name)
-                enableLanguageFeature(LanguageFeature.ExplicitBackingFields.name)
-                enableLanguageFeature(LanguageFeature.JsAllowExportingSuspendFunctions.name)
-                enableLanguageFeature(LanguageFeature.JsAllowExportingSuspendFunctions.name)
+//                enableLanguageFeature(LanguageFeature.NestedTypeAliases.name)
+//                enableLanguageFeature(LanguageFeature.ContextParameters.name)
+//                enableLanguageFeature(LanguageFeature.WhenGuards.name)
+//                enableLanguageFeature(LanguageFeature.MultiDollarInterpolation.name)
+//                enableLanguageFeature(LanguageFeature.ExpectActualClasses.name)
+//                enableLanguageFeature(LanguageFeature.ContextSensitiveResolutionUsingExpectedType.name)
+//                enableLanguageFeature(LanguageFeature.ExplicitBackingFields.name)
+//                enableLanguageFeature(LanguageFeature.JsAllowExportingSuspendFunctions.name)
+//                enableLanguageFeature(LanguageFeature.JsAllowExportingSuspendFunctions.name)
             }
         }
         jsMain {
@@ -177,14 +177,8 @@ kotlin {
     }
 
     compilerOptions {
-        freeCompilerArgs.add("-Xnested-type-aliases")
-        freeCompilerArgs.add("-Xcontext-parameters")
-        freeCompilerArgs.add("-Xwhen-guards")
-        freeCompilerArgs.add("-Xmulti-dollar-interpolation")
         freeCompilerArgs.add("-Xexpect-actual-classes")
         freeCompilerArgs.add("-Xcontext-sensitive-resolution")
-        freeCompilerArgs.add("-Xexplicit-backing-fields")
-        freeCompilerArgs.add("-Xenable-suspend-function-exporting")
         freeCompilerArgs.add("-Xreturn-value-checker=full")
     }
 }

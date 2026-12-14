@@ -90,7 +90,6 @@ fun NowRunning(
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun NowRunningScreen(
     state: NowRunningState,
@@ -166,7 +165,6 @@ fun NowRunningType.Companion.entries(online: Boolean) =
     if (online) listOf(NowRunningType.Line, NowRunningType.Delay, NowRunningType.RegN)
     else listOf(NowRunningType.Line, NowRunningType.RegN)
 
-@OptIn(ExperimentalFoundationApi::class)
 private fun LazyListScope.busResult(
     state: NowRunningState.OK,
     onEvent: (NowRunningEvent) -> Unit,
@@ -211,7 +209,6 @@ private fun LazyListScope.busResult(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 private fun LazyListScope.line(
     line: RunningLineInDirection,
     onEvent: (NowRunningEvent) -> Unit,
@@ -270,7 +267,6 @@ private fun LazyListScope.line(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 private fun LazyListScope.notRunning(
     state: NowRunningState.OK,
     onEvent: (NowRunningEvent) -> Unit,

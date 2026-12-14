@@ -22,8 +22,8 @@ fun Iterable<Boolean>.anyTrue() = any { it }
 fun <T, U : Comparable<T>> List<U>.sorted() = sortedWith(compareBy { it })
 
 inline fun <T> Iterable<T>.indexOfFirstOrNull(predicate: (T) -> Boolean): Int? {
-    for ((index, item) in this.withIndex()) {
-        if (predicate(item)) return index
+    for ((index, value) in this.withIndex()) {
+        if (predicate(value)) return index
     }
     return null
 }
@@ -45,8 +45,8 @@ suspend inline fun <T, R> Iterable<T>.asyncMap(crossinline transform: suspend (T
 fun <K, V> Collection<Map.Entry<K, V>>.toMap(): Map<K, V> = toMap(LinkedHashMap(size))
 
 fun <K, V, M : MutableMap<in K, in V>> Iterable<Map.Entry<K, V>>.toMap(destination: M): M {
-    for (element in this) {
-        destination[element.key] = element.value
+    for ((key, value) in this) {
+        destination[key] = value
     }
     return destination
 }

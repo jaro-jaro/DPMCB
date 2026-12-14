@@ -55,7 +55,7 @@ class ChooserViewModel(
 
             ChooserType.Platforms,
                 -> repo.platformsAndDirections(params.lineNumber, params.stop!!, params.date).await()
-                .map { (platform, directions) ->
+                .map { [platform, directions] ->
                     Item("${platform.first} (-> ${directions.joinToString(" / ")})", platform to directions)
                 }
 
@@ -93,22 +93,22 @@ class ChooserViewModel(
                     }
                 }
             }
-            .filter { (_, searchedWordIndexes) ->
+            .filter { [_, searchedWordIndexes] ->
                 searchedWordIndexes.all { it != -1 }
             }
-            .sortedBy { (item, _) ->
+            .sortedBy { [item, _] ->
                 item.textValue
             }
             .sortedWith(
-                Comparator { (_, aList), (_, bList) ->
-                    aList.zip(bList).forEach { (a, b) ->
+                Comparator { [_, aList], [_, bList] ->
+                    aList.zip(bList).forEach { [a, b] ->
                         if (a == b) return@forEach
                         return@Comparator a - b
                     }
                     return@Comparator 0
                 }
             )
-            .map { (item, _) ->
+            .map { [item, _] ->
                 item
             }
             .toList()
@@ -185,7 +185,7 @@ class ChooserViewModel(
         ChooserType.Platforms -> {
             launch {
                 val all = repo.platformsAndDirections(params.lineNumber, params.stop!!, params.date).await().toList()
-                val (platform, direction) = all[originalList.first().indexOf(result)].first
+                val [platform, direction] = all[originalList.first().indexOf(result)].first
                 navigator.navigate(
                     Route.Timetable(
                         lineNumber = params.lineNumber,

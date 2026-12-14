@@ -23,7 +23,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
-import kotlin.experimental.ExperimentalTypeInference
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -121,8 +120,7 @@ inline fun <reified T, R> Iterable<Flow<T>>.combineAll(crossinline transform: su
 inline fun <reified T> Iterable<Flow<T>>.combineAll() = combine(this) { it.toList() }
 
 
-@OptIn(ExperimentalTypeInference::class)
-fun <T : U, U, R> Flow<T>.compare(initial: U, @BuilderInference compare: suspend (oldValue: U, newValue: T) -> R): Flow<R> {
+fun <T : U, U, R> Flow<T>.compare(initial: U, compare: suspend (oldValue: U, newValue: T) -> R): Flow<R> {
     var oldValue: U = initial
     return flow {
         collect { newValue ->
@@ -132,8 +130,7 @@ fun <T : U, U, R> Flow<T>.compare(initial: U, @BuilderInference compare: suspend
     }
 }
 
-@OptIn(ExperimentalTypeInference::class)
-fun <T, R> Flow<T>.compare(@BuilderInference compare: suspend (oldValue: T?, newValue: T) -> R): Flow<R> {
+fun <T, R> Flow<T>.compare(compare: suspend (oldValue: T?, newValue: T) -> R): Flow<R> {
     var oldValue: T? = null
     return flow {
         collect { newValue ->

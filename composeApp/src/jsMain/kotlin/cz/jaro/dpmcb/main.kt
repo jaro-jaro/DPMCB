@@ -1,6 +1,5 @@
 package cz.jaro.dpmcb
 
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import app.cash.sqldelight.db.SqlDriver
@@ -27,9 +26,6 @@ import io.github.z4kn4fein.semver.toVersion
 import kotlinx.browser.window
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.skiko.wasm.onWasmReady
-import org.koin.compose.ComposeContextWrapper
-import org.koin.compose.LocalKoinApplication
-import org.koin.compose.LocalKoinScope
 import org.koin.core.annotation.KoinInternalApi
 import org.koin.dsl.module
 
@@ -72,7 +68,6 @@ val jsModule = module(false) {
     single<Logger> { JsLogger(get()) }
 }
 
-@OptIn(ExperimentalComposeUiApi::class, ExperimentalSettingsApi::class, KoinInternalApi::class)
 fun main() = try {
     val koinApp = initKoin(jsModule)
 
@@ -82,18 +77,13 @@ fun main() = try {
     onWasmReady {
         setAppTitle("Lepší DPMCB")
         ComposeViewport {
-            CompositionLocalProvider(
-                LocalKoinApplication provides ComposeContextWrapper { koinApp.koin },
-                LocalKoinScope provides ComposeContextWrapper { koinApp.koin.scopeRegistry.rootScope },
-            ) {
-                SuperMainContent(
-                    repo = repo,
-                    link = link.takeUnless { it.isBlank() },
-                    reset = {
-                        window.location.reload()
-                    }
-                )
-            }
+            SuperMainContent(
+                repo = repo,
+                link = link.takeUnless { it.isBlank() },
+                reset = {
+                    window.location.reload()
+                }
+            )
         }
     }
 } catch (e: Exception) {

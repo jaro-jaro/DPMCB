@@ -22,7 +22,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -47,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
@@ -76,7 +75,6 @@ import cz.jaro.dpmcb.ui.main.Route
 import cz.jaro.dpmcb.ui.theme.DPMCBTheme
 import cz.jaro.dpmcb.ui.theme.Theme
 import cz.jaro.dpmcb.ui.theme.areDynamicColorsSupported
-import kotlin.time.ExperimentalTime
 
 @Suppress("unused")
 @Composable
@@ -101,8 +99,6 @@ fun Settings(
     )
 }
 
-@Suppress("AssignedValueIsNeverRead")
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalTextApi::class, ExperimentalTime::class)
 @Composable
 fun SettingsScreen(
     onEvent: (SettingsEvent) -> Unit,
@@ -180,7 +176,7 @@ fun SettingsScreen(
                 LazyColumn {
                     items(state.tables) {
                         ListItem(
-                            headlineContent = { Text(it.shortNumber.toString()) },
+                            content = { Text(it.shortNumber.toString()) },
                             supportingContent = { Text(it.route) },
                             overlineContent = {
                                 Row(Modifier.fillMaxWidth()) {
@@ -310,8 +306,6 @@ fun SettingsScreen(
     }
 }
 
-@Suppress("AssignedValueIsNeverRead")
-@OptIn(ExperimentalMaterial3Api::class)
 private fun LazyListScope.settings(
     settings: Settings,
     onEvent: (SettingsEvent) -> Unit,

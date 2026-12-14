@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -74,11 +73,10 @@ import cz.jaro.dpmcb.ui.main.Route
 import kotlinx.datetime.LocalDate
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
-import kotlin.time.ExperimentalTime
 
-context(logger: Logger)
 @Suppress("unused")
 @Composable
+context(logger: Logger)
 fun Connection(
     args: Route.Connection,
     navigator: Navigator,
@@ -100,9 +98,8 @@ fun Connection(
     )
 }
 
-context(logger: Logger)
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class, ExperimentalTime::class)
 @Composable
+context(logger: Logger)
 fun ConnectionScreen(
     state: ConnectionState?,
     onEvent: (ConnectionEvent) -> Unit,
@@ -153,9 +150,8 @@ fun Alternatives.currentDurations(coordinates: Coordinates): List<Duration?> {
     return tree.next.currentDurations(rest) + tree.part?.transferTime + tree.part?.length
 }
 
-context(logger: Logger)
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
+context(logger: Logger)
 private fun RecursiveDetails(
     onEvent: (ConnectionEvent) -> Unit,
     alternatives: Alternatives,

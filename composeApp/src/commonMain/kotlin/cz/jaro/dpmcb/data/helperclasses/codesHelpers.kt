@@ -46,7 +46,7 @@ fun filterTimeCodesAndMakeReadable(timeCodes: List<RunsFromTo>) = timeCodes.remo
     .let {
         if (it.containsKey(RunsOnly)) mapOf(RunsOnly to it[RunsOnly]!!) else it
     }
-    .map { (type, dates) ->
+    .map { [type, dates] ->
         when (type) {
             Runs -> "Jede "
             RunsAlso -> "Jede také "
@@ -96,7 +96,7 @@ fun isPublicHoliday(date: LocalDate) = listOf(
 
 // Je Velký pátek nebo Velikonoční pondělí
 fun isEaster(date: LocalDate): Boolean {
-    val (bigFriday, easterMonday) = positionOfEasterInYear(date.year) ?: return false
+    val [bigFriday, easterMonday] = positionOfEasterInYear(date.year) ?: return false
 
     return date == easterMonday || date == bigFriday
 }
@@ -107,7 +107,7 @@ val cahedEaster = mutableMapOf<Int, Pair<LocalDate, LocalDate>>()
 fun positionOfEasterInYear(year: Int): Pair<LocalDate, LocalDate>? {
     if (year in cahedEaster) return cahedEaster[year]
 
-    val (m, n) = listOf(
+    val [m, n] = listOf(
         1583..1599 to (22 to 2),
         1600..1699 to (22 to 2),
         1700..1799 to (23 to 3),
@@ -116,7 +116,7 @@ fun positionOfEasterInYear(year: Int): Pair<LocalDate, LocalDate>? {
         2000..2099 to (24 to 5),
         2100..2199 to (24 to 6),
         2200..2299 to (25 to 0),
-    ).find { (years, _) ->
+    ).find { [years, _] ->
         year in years
     }?.second ?: return null
 

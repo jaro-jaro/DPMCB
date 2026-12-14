@@ -41,7 +41,6 @@ import kotlinx.datetime.plus
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.ExperimentalTime
 
 @Suppress("MayBeConstant", "RedundantSuppression")
 val log = false
@@ -187,7 +186,7 @@ class CommonConnectionSearcher private constructor(
                 findPathGraph(
                     start = start,
                     destination = destination,
-                    stopGraph = stopGraph.mapValues { (_, edges) -> edges.map { it.to }.toSet() }
+                    stopGraph = stopGraph.mapValues { [_, edges] -> edges.map { it.to }.toSet() }
                         .log("Graph") { entries.filter { it.value.isNotEmpty() }.joinToString("\n") }
                 )
             }.log("PathGraph") { entries.filter { it.value.isNotEmpty() }.joinToString("\n") }
@@ -200,12 +199,12 @@ class CommonConnectionSearcher private constructor(
 
             val onlineBuses = onlineRepo.nowRunningBuses()
 
-            val onlineGraph = strippedDownGraph.mapValues { (_, edges) ->
+            val onlineGraph = strippedDownGraph.mapValues { [_, edges] ->
                 edges.map { edge ->
                     edge to onlineBuses.map { it[edge.bus] }.stateIn(scope, SharingStarted.WhileSubscribed(5.seconds), null)
                 }
-            }.map { (n, edges) ->
-                edges.map { (edge, online) ->
+            }.map { [n, edges] ->
+                edges.map { [edge, online] ->
                     online.mapState(scope) { edge to it }
                 }.combineAllStates(scope) { n to it }
             }.combineAllStates(scope).mapState(scope) { it.toMap() }
@@ -221,7 +220,7 @@ class CommonConnectionSearcher private constructor(
 
             return stopGraph
                 .filter { it.key in stops }
-                .mapValues { (v, e) -> e.filter { it.to in pathGraph[v]!! }.sortedBy { it.departure } }
+                .mapValues { [v, e] -> e.filter { it.to in pathGraph[v]!! }.sortedBy { it.departure } }
         }
 
         context(logger: Logger)
@@ -417,7 +416,7 @@ class CommonConnectionSearcher private constructor(
 
     private fun Connection.joinSameBus(): Connection = this
         .groupBy { it.bus }
-        .map { (bus, parts) ->
+        .map { [bus, parts] ->
             val first = parts.first()
             val last = parts.last()
             ConnectionPart(
@@ -488,7 +487,7 @@ class CommonConnectionSearcher private constructor(
         }
 
         while (!queue.isEmpty()) {
-            val (thisStop) = queue.poll()!!
+            val [thisStop] = queue.poll()!!
             if (thisStop == destination) continue
 
             val row = searchTable[thisStop]!!
@@ -525,7 +524,7 @@ class CommonConnectionSearcher private constructor(
 
             offsetOptions
                 .groupBy { it.edge.to }
-                .forEach { (to, options) ->
+                .forEach { [to, options] ->
                     val next = noTransfer?.takeIf { it.edge.to == to }
                         ?: if (willSearchToPast) options.lastOrNull() else options.firstOrNull()
 
@@ -562,7 +561,6 @@ class CommonConnectionSearcher private constructor(
         return searchTable.log { entries.filter { it.value.lastBus != null }.joinToString("\n") }
     }
 
-    @OptIn(ExperimentalTime::class)
     private fun Connection.extendBusesFromEnd(): Connection {
         val newParts = toMutableList()
 
@@ -680,22 +678,22 @@ class DirectConnectionSearcher private constructor(
             onlineBuses: StateFlow<Map<BusName, OnlineConn?>>,
         ) = entries
             .asSequence()
-            .flatMap { (bus, stops) ->
+            .flatMap { [bus, stops] ->
                 stops
                     .asSequence()
                     .withIndex()
-                    .filter { (_, stop) ->
+                    .filter { [_, stop] ->
                         stop.name == start && StopType(stop.fixedCodes).canGetOn
                     }
-                    .flatMap { (i, start) ->
+                    .flatMap { [i, start] ->
                         stops
                             .asSequence()
                             .withIndex()
                             .drop(i + 1)
-                            .filter { (_, stop) ->
+                            .filter { [_, stop] ->
                                 stop.name == destination && StopType(stop.fixedCodes).canGetOff
                             }
-                            .map { (j, end) ->
+                            .map { [j, end] ->
                                 onlineBuses.mapState(scope) {
                                     ConnectionPart(
                                         startStop = start.name,

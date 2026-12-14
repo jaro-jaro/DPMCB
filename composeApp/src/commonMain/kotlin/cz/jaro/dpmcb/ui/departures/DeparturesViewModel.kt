@@ -61,7 +61,6 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.ExperimentalTime
 import kotlin.collections.filterNot as remove
 
-@OptIn(ExperimentalTime::class)
 class DeparturesViewModel(
     private val repo: SpojeRepository,
     onlineRepo: OnlineRepository,
@@ -132,7 +131,7 @@ class DeparturesViewModel(
 
     private val list = combine(departuresWithOnline, date, repo.vehicleNumbersOnSequences) { departures, date, vehicles ->
         departures
-            .map { (stop, onlineConn) ->
+            .map { [stop, onlineConn] ->
                 val busStops = stop.busStops
                 val stopNames = busStops.map { it.name }
 
@@ -198,8 +197,8 @@ class DeparturesViewModel(
         combine(info, finalList, nowFlow) { info, list, now ->
             Quadruple(info, list, list?.indexOfNext(info.usedTime?.atDate(info.date) ?: now, now), list?.map { it.busName }?.toSet())
         }.compare(Quadruple(null, null, null, null)) {
-                (lastInfo, lastList, lastScrollIndex, lastBuses),
-                (info, list, scrollIndex, buses),
+                [lastInfo, lastList, lastScrollIndex, lastBuses],
+                [info, list, scrollIndex, buses],
             ->
             if (lastInfo == null || lastList.isNullOrEmpty() || list.isNullOrEmpty() || scrollIndex == null) return@compare
             if (

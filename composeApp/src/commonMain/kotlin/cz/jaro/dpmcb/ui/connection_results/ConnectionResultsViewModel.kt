@@ -88,7 +88,7 @@ class ConnectionResultsViewModel(
         connection.map { it.bus }
     }.let { results ->
         if (showInefficientConnections) results
-        else results.groupBy { it.last().arrival to it.last().endStop }.map { (_, connections) ->
+        else results.groupBy { it.last().arrival to it.last().endStop }.map { [_, connections] ->
             connections.maxBy { it.first().departure }
         }
     }.sortedWith(compareBy<Connection> { it.first().departure }.thenBy { it.last().arrival })
@@ -161,7 +161,7 @@ class ConnectionResultsViewModel(
     val buses = filteredResults.mapState { connections ->
         connections.flatMap { parts ->
             parts.map { it.bus to it.date }
-        }.groupBy({ it.second }, { it.first }).mapValues { (date, buses) ->
+        }.groupBy({ it.second }, { it.first }).mapValues { [date, buses] ->
             buses.toSet()
         }
     }
@@ -206,7 +206,7 @@ class ConnectionResultsViewModel(
         val isComposed = relations.value.size > 1
         val relation = relations.value.first()
         val isFavourite = relations.value in favourites
-        val (partOf, other) =
+        val [partOf, other] =
             if (isComposed) listOf<IndexedValue<Favourite>>() to listOf()
             else favourites.withIndex().partition { relation in it.value }
         ConnectionResultState(

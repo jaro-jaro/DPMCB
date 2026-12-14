@@ -33,7 +33,6 @@ import cz.jaro.dpmcb.data.helperclasses.todayHere
 import kotlinx.coroutines.launch
 import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalTime::class)
 @Composable
 fun FABs(state: SequenceState.OK, lazyListState: LazyListState) {
     fun Int.busIndexToListIndex() = 3 + state.before.count() + this * 3

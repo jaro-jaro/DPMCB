@@ -19,11 +19,11 @@ fun middleDestination(
 fun findMiddleStop(stops: List<String>): MiddleStop? {
     val wi = stops.withIndex().toList()
 
-    val lastCommonStop = wi.indexOfLast { (i, name) ->
+    val lastCommonStop = wi.indexOfLast { [i, name] ->
         i < wi.indexOfLast { it.value == name }
     }
 
-    val firstReCommonStop = wi.indexOfFirst { (i, name) ->
+    val firstReCommonStop = wi.indexOfFirst { [i, name] ->
         wi.indexOfFirst { it.value == name } < i
     }
 
