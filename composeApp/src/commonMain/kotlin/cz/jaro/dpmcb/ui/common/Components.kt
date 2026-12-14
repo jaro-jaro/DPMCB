@@ -236,6 +236,7 @@ fun VehicleIcon(
     modifier: Modifier = Modifier,
     vehicleTraction: Traction? = null,
     colorOverride: Color? = null,
+    inline: Boolean = false,
 ) {
     val icon = remember(vehicleTraction, lineTraction) {
         when (vehicleTraction ?: lineTraction) {
@@ -247,6 +248,13 @@ fun VehicleIcon(
             Traction.Diesel -> Res.drawable.diesel
             Traction.Trolleybus -> Res.drawable.trolejbus
             Traction.Other -> null
+        }
+    }
+    val reducedWidth = inline && remember(vehicleTraction, lineTraction) {
+        when (vehicleTraction ?: lineTraction) {
+            Traction.PartialTrolleybus -> false
+            Traction.Diesel if vehicleTraction == null -> true
+            else -> false
         }
     }
     if (icon != null) IconWithTooltip(
@@ -261,7 +269,7 @@ fun VehicleIcon(
             Traction.Trolleybus -> "Trolejbus"
             Traction.Other -> null
         },
-        modifier.size(32.dp),
+        modifier.size(if (reducedWidth) 24.dp else 32.dp, 32.dp),
         tint = when {
             colorOverride != null -> colorOverride
             vehicleTraction != null && !vehicleTraction.isTypeOf(lineTraction) ->

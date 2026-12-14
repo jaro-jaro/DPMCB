@@ -7,7 +7,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -564,12 +563,12 @@ private fun BusDeparture(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
             ) {
-                Text(
-                    modifier = Modifier,
-                    text = departureState.platform ?: "  ",
+                if (!departureState.platform.isNullOrEmpty()) Text(
+                    modifier = Modifier.padding(end = 8.dp),
+                    text = departureState.platform,
                     fontSize = 20.sp
                 )
-                VehicleIcon(departureState.lineTraction, vehicleTraction = departureState.vehicleTraction)
+                VehicleIcon(departureState.lineTraction, vehicleTraction = departureState.vehicleTraction, inline = true)
                 Text(
                     modifier = Modifier.padding(start = 8.dp),
                     text = departureState.lineNumber.toShortLine().toString(),
