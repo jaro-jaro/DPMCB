@@ -39,10 +39,7 @@ import cz.jaro.dpmcb.data.realtions.BusStop
 import cz.jaro.dpmcb.data.realtions.RunsFromTo
 import cz.jaro.dpmcb.data.realtions.StopType
 import cz.jaro.dpmcb.data.realtions.bus.BusDetail
-import cz.jaro.dpmcb.data.realtions.canGetOff
 import cz.jaro.dpmcb.data.realtions.canGetOn
-import cz.jaro.dpmcb.data.realtions.connection.GraphBus
-import cz.jaro.dpmcb.data.realtions.connection.StopNameTime
 import cz.jaro.dpmcb.data.realtions.departures.Departure
 import cz.jaro.dpmcb.data.realtions.invoke
 import cz.jaro.dpmcb.data.realtions.now_running.NowRunning
@@ -66,10 +63,8 @@ import kotlinx.datetime.atDate
 import kotlin.collections.filterNot
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.ExperimentalTime
 import kotlin.collections.filterNot as remove
 
-@OptIn(ExperimentalTime::class)
 class SpojeRepository(
     onlineManager: UserOnlineManager,
     private val spojeDataSource: SpojeDataSource,
@@ -620,10 +615,6 @@ class SpojeRepository(
         spojeDataSource.createTables()
     }
 
-    val stopGraph = withCache(scope) { date: LocalDate ->
-        createStopGraph(stops(date).await())
-    }
-
     val connsRunAt = withCache(scope) { date: LocalDate ->
         val codes = q().multiCodes(
             connNames = stops(date).await().keys.map { it.connName },
@@ -646,7 +637,6 @@ class SpojeRepository(
     }
 
     init {
-        val _ = stopGraph(SystemClock.todayHere())
         val _ = connsRunAt(SystemClock.todayHere())
     }
 
@@ -720,60 +710,4 @@ class SpojeRepository(
                     stops = stops,
                 )
             }
-
-    suspend fun connectionBusInfo(
-        buses: Set<BusName>, date: LocalDate,
-    ) = q().connectionResultBuses(
-        buses, groupsOfDay(date).await(), tablesOfDay(date).await()
-    )
-}
-
-fun MutableStopGraph.toStopGraph(): StopGraph = mapValues { [_, set] -> set.toList() }
-fun StopGraph.toMutableStopGraph(): MutableStopGraph = mapValues { [_, set] -> set.toMutableList() }.toMutableMap()
-
-fun emptyStopGraph(): StopGraph = emptyMap()
-fun mutableStopGraphOf(): MutableStopGraph = mutableMapOf()
-
-private fun createStopGraph(
-    connStops: Map<GraphBus, List<StopNameTime>>,
-): StopGraph {
-    val stopGraph = mutableStopGraphOf()
-
-    connStops.forEach { [bus, stops] ->
-        val indexed = stops.withIndex().toList()
-        indexed.windowed(2).forEach { [thisStop, nextStop] ->
-            val start = if (StopType(thisStop.value.fixedCodes).canGetOn) thisStop
-            else indexed.take(thisStop.index).findLast { StopType(thisStop.value.fixedCodes).canGetOn } ?: return@forEach
-            val end = if (StopType(nextStop.value.fixedCodes).canGetOff) nextStop
-            else indexed.drop(nextStop.index + 1).find { StopType(thisStop.value.fixedCodes).canGetOff } ?: return@forEach
-            stopGraph.getOrPut(start.value.name) { mutableListOf() } += GraphEdge(
-                departure = start.value.departure!!,
-                arrival = end.value.arrival!!,
-                to = end.value.name,
-                bus = bus.connName,
-                vehicleType = bus.vehicleType,
-                departureIndexOnBus = start.index,
-                arrivalIndexOnBus = end.index,
-                departurePlatform = start.value.platform,
-                arrivalPlatform = end.value.platform,
-            )
-        }
-    }
-
-    val g: StopGraph = stopGraph.mapValues { [_, e] ->
-        e.sortedBy { it.departure }
-    }/*.toList().sortedBy { it.first }.toMap()*/
-
-//    println(graphZastavek
-//        .flatMap { (k, v) ->
-//            v.map { k to it }
-//        }
-//        .joinToString("\n") {
-//            it.toList().joinToString("&&&")
-//        }
-//        .replace(" ", "")
-//        .replace("&&&", " ")
-//    )
-
-    return g
 }

@@ -23,7 +23,6 @@ import cz.jaro.dpmcb.data.generated.SeqOfConn
 import cz.jaro.dpmcb.data.generated.SpojeQueries
 import cz.jaro.dpmcb.data.generated.Stop
 import cz.jaro.dpmcb.data.generated.TimeCode
-import cz.jaro.dpmcb.data.realtions.connection.ConnectionBusInfo
 import cz.jaro.dpmcb.data.realtions.connection.GraphBus
 import cz.jaro.dpmcb.data.realtions.connection.StopNameTime
 import cz.jaro.dpmcb.data.realtions.departures.StopOfDeparture
@@ -122,12 +121,6 @@ class SpojeDataSourceImpl(
             sq.nowRunningBuses(connNames, groups, tabs).awaitGrouped(
                 { BusOfNowRunning(it.connName, it.line, it.direction, it.sequence, it.tab) },
                 { StopOfNowRunning(it.name, it.time!!) },
-            )
-
-        override suspend fun connectionResultBuses(connNames: Set<BusName>, groups: List<SequenceGroup>, tabs: List<Table>) =
-            sq.connectionResultBuses(connNames, groups, tabs).awaitGrouped(
-                { ConnectionBusInfo(it.connName, it.vehicleType, it.sequence) },
-                { StopNameTime(it.name, it.departure, it.arrival, it.time!!, it.fixedCodes, it.platform) }
             )
 
         override suspend fun codesOfSequences(tabs: List<Table>, groups: List<SequenceGroup>) =

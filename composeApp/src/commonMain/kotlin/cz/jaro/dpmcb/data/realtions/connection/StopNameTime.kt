@@ -4,6 +4,7 @@ import cz.jaro.dpmcb.data.entities.Platform
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
 
+// TODO: Move!
 @Serializable
 data class StopNameTime(
     val name: String,

@@ -18,34 +18,25 @@ import cz.jaro.dpmcb.data.helperclasses.SystemClock
 import cz.jaro.dpmcb.data.helperclasses.todayHere
 import cz.jaro.dpmcb.ui.chooser.ChooserType
 import cz.jaro.dpmcb.ui.common.SimpleTime
-import cz.jaro.dpmcb.ui.common.toSimpleTime
-import cz.jaro.dpmcb.ui.connection.ConnectionDefinition
-import cz.jaro.dpmcb.ui.connection_search.Relations
-import cz.jaro.dpmcb.ui.connection_search.SearchSettings
-import cz.jaro.dpmcb.ui.connection_search.to
 import cz.jaro.dpmcb.ui.now_running.NowRunningType
 import io.github.z4kn4fein.semver.Version
 import kotlinx.datetime.LocalDate
-import kotlinx.serialization.InternalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlin.time.ExperimentalTime
 
 @Serializable
 @SerialName("Route")
-@OptIn(ExperimentalTime::class)
 sealed interface Route {
     val date: LocalDate
 
     companion object {
         val routes = listOf(
-            Bus::class, Card::class, Chooser::class, Departures::class, ConnectionSearch::class, Connection::class,
-            ConnectionResults::class, Map::class, NowRunning::class, Sequence::class, Timetable::class, FindBus::class, Settings::class
+            Bus::class, Card::class, Chooser::class, Departures::class,
+            Map::class, NowRunning::class, Sequence::class, Timetable::class, FindBus::class, Settings::class
         )
 
-        val Initial = ConnectionSearch(SystemClock.todayHere())
-        @OptIn(InternalSerializationApi::class)
-        val initialRoute = "connection_search/T"
+        val Initial = NowRunning()
+        const val INITIAL_ROUTE = "now_running"
     }
 
     @Serializable
@@ -97,43 +88,6 @@ sealed interface Route {
     data class Map(
         override val date: LocalDate,
     ) : Route
-
-    @Serializable
-    @SerialName("connection_search")
-    data class ConnectionSearch(
-        override val date: LocalDate,
-        val time: SimpleTime? = null,
-        val start: StopName? = null,
-        val destination: StopName? = null,
-        val directOnly: Boolean? = null,
-        val showInefficientConnections: Boolean? = null,
-    ) : Route
-
-    @Serializable
-    @SerialName("connection_results")
-    data class ConnectionResults(
-        override val date: LocalDate,
-        val time: SimpleTime,
-        val relations: Relations,
-        val directOnly: Boolean = false,
-        val showInefficientConnections: Boolean = false,
-    ) : Route {
-        constructor(settings: SearchSettings) : this(
-            date = settings.datetime.date,
-            time = settings.datetime.time.toSimpleTime(),
-            relations = Relations(listOf(settings.start to settings.destination)),
-            directOnly = settings.directOnly,
-            showInefficientConnections = settings.showInefficientConnections,
-        )
-    }
-
-    @Serializable
-    @SerialName("connection")
-    data class Connection(
-        val def: ConnectionDefinition,
-    ) : Route {
-        override val date: LocalDate get() = def.first().date
-    }
 
     @Serializable
     @SerialName("now_running")

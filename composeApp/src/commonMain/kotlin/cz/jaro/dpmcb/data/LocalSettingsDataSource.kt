@@ -30,8 +30,6 @@ import cz.jaro.dpmcb.data.helperclasses.mapState
 import cz.jaro.dpmcb.data.helperclasses.toJson
 import cz.jaro.dpmcb.data.helperclasses.todayHere
 import cz.jaro.dpmcb.data.helperclasses.unaryPlus
-import cz.jaro.dpmcb.ui.connection_search.Favourite
-import cz.jaro.dpmcb.ui.connection_search.SearchSettings
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -40,7 +38,6 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 import kotlinx.serialization.json.Json
-import kotlin.time.ExperimentalTime
 
 interface LocalSettingsDataSource {
     val settings: StateFlow<Settings>
@@ -49,23 +46,11 @@ interface LocalSettingsDataSource {
     val loadedData: StateFlow<DownloadedData>
     fun changeLoadedData(update: MutateLambda<DownloadedData>)
 
-    val favourites: StateFlow<List<Favourite>>
-    fun changeFavourites(update: MutateLambda<List<Favourite>>)
-
-    val searchHistory: StateFlow<List<SearchSettings>>
-    fun changeSearchHistory(update: MutateLambda<List<SearchSettings>>)
-
     val hasCard: StateFlow<Boolean>
     fun changeCard(value: Boolean)
 
     val vehicleNumbersOnSequences: StateFlow<Map<LocalDate, Map<SequenceCode, RegistrationNumber>>>
     fun changeVehicleNumbersOnSequences(update: MutateLambda<Map<LocalDate, Map<SequenceCode, RegistrationNumber>>>)
-}
-
-fun LocalSettingsDataSource.pushSearchToHistory(settings: SearchSettings) {
-    changeSearchHistory { history ->
-        (listOf(settings) + history).distinctBy { it.key }
-    }
 }
 
 private fun LocalSettingsDataSource.setVehicles(data: Map<LocalDate, Map<SequenceCode, RegistrationNumber>>, reliable: Boolean) {
@@ -191,8 +176,6 @@ class MultiplatformSettingsDataSource(
 
     object Keys {
         const val DATA = "data"
-        const val SEARCH_HISTORY = "search_history"
-        const val FAVOURITES = "favourites"
         const val SETTINGS = "nastaveni"
         const val CARD = "prukazka"
         const val VEHICLES = "vehiclesOnSequences"
@@ -200,8 +183,6 @@ class MultiplatformSettingsDataSource(
 
     object DefaultValues {
         val DATA = DownloadedData()
-        val SEARCH_HISTORY = emptyList<SearchSettings>()
-        val FAVOURITES = emptyList<Favourite>()
         val SETTINGS = Settings()
         const val CARD = false
         val VEHICLES = emptyMap<LocalDate, Map<SequenceCode, RegistrationNumber>>()
@@ -229,26 +210,6 @@ class MultiplatformSettingsDataSource(
 
     override fun changeLoadedData(update: MutateLambda<DownloadedData>) {
         data[Keys.DATA] = update(loadedData.value).toJson(json)
-    }
-
-    override val searchHistory = data
-        .getStringOrNullStateFlow(scope, Keys.SEARCH_HISTORY)
-        .mapState(scope) {
-            it?.fromJson(json) ?: DefaultValues.SEARCH_HISTORY
-        }
-
-    override fun changeSearchHistory(update: (List<SearchSettings>) -> List<SearchSettings>) {
-        data[Keys.SEARCH_HISTORY] = update(searchHistory.value).toJson(json)
-    }
-
-    override val favourites = data
-        .getStringOrNullStateFlow(scope, Keys.FAVOURITES)
-        .mapState(scope) {
-            it?.fromJson(json) ?: DefaultValues.FAVOURITES
-        }
-
-    override fun changeFavourites(update: (List<Favourite>) -> List<Favourite>) {
-        data[Keys.FAVOURITES] = update(favourites.value).toJson(json)
     }
 
     override val hasCard = data

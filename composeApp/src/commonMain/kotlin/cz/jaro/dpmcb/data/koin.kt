@@ -11,9 +11,6 @@ import cz.jaro.dpmcb.data.database.createDatabase
 import cz.jaro.dpmcb.ui.bus.BusViewModel
 import cz.jaro.dpmcb.ui.card.CardViewModel
 import cz.jaro.dpmcb.ui.chooser.ChooserViewModel
-import cz.jaro.dpmcb.ui.connection.ConnectionViewModel
-import cz.jaro.dpmcb.ui.connection_results.ConnectionResultsViewModel
-import cz.jaro.dpmcb.ui.connection_search.ConnectionSearchViewModel
 import cz.jaro.dpmcb.ui.departures.DeparturesViewModel
 import cz.jaro.dpmcb.ui.find_bus.FindBusViewModel
 import cz.jaro.dpmcb.ui.loading.LoadingViewModel
@@ -54,9 +51,6 @@ val commonModule = module(true) {
     factory { SequenceViewModel(get(), get(), it.get()) }
     factory { SettingsViewModel(get(), get(), get()) }
     factory { TimetableViewModel(get(), it.get()) }
-    factory { ConnectionSearchViewModel(get(), get(), it.get()) }
-    factory { ConnectionResultsViewModel(get(), get(), it.get()) }
-    factory { ConnectionViewModel(get(), get(), it.get()) }
     single { createDatabase(get()) }
     single { get<Database>().spojeQueries }
     single<SpojeDataSource> { SpojeDataSourceImpl(get(), get()) }

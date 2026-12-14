@@ -8,7 +8,6 @@ import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Timeline
 import androidx.compose.ui.graphics.vector.ImageVector
 import cz.jaro.dpmcb.ui.card.supportsCard
 import cz.jaro.dpmcb.ui.chooser.ChooserType
@@ -23,12 +22,6 @@ enum class DrawerAction(
     val route: ((LocalDate) -> Route)? = null,
     val hasDivider: Boolean = false,
 ) {
-    Connection(
-        label = "Vyhledat spojení",
-        icon = Icons.Default.Timeline,
-        multiselect = true,
-        route = { Route.ConnectionSearch(it) },
-    ),
     Departures(
         label = "Odjezdy",
         icon = Icons.Default.DepartureBoard,

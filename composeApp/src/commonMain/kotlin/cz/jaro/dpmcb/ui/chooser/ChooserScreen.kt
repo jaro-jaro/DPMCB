@@ -2,7 +2,6 @@ package cz.jaro.dpmcb.ui.chooser
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -50,7 +49,6 @@ import cz.jaro.dpmcb.ui.common.autoFocus
 import cz.jaro.dpmcb.ui.main.DrawerAction
 import cz.jaro.dpmcb.ui.main.Navigator
 import cz.jaro.dpmcb.ui.main.Route
-import kotlin.time.ExperimentalTime
 
 @Suppress("unused")
 @Composable
@@ -65,9 +63,6 @@ fun Chooser(
         ChooserType.LineStops,
         ChooserType.Platforms,
              -> "Jízdní řády"
-        ChooserType.ReturnStop1,
-        ChooserType.ReturnStop2,
-            -> "Vyhledat spojení"
         ChooserType.Stops,
         ChooserType.ReturnLine,
         ChooserType.ReturnStop,
@@ -87,10 +82,6 @@ fun Chooser(
         ChooserType.ReturnStopVia,
         ChooserType.ReturnPlatform,
             -> DrawerAction.Departures
-
-        ChooserType.ReturnStop1,
-        ChooserType.ReturnStop2,
-            -> DrawerAction.Connection
     }
 
     LaunchedEffect(Unit) {
@@ -136,8 +127,6 @@ fun ChooserScreen(
                         ChooserType.Stops,
                         ChooserType.LineStops,
                         ChooserType.ReturnStop,
-                        ChooserType.ReturnStop1,
-                        ChooserType.ReturnStop2,
                         ChooserType.ReturnStopVia,
                             -> "Vyberte zastávku"
 
@@ -184,8 +173,6 @@ fun ChooserScreen(
                     ChooserType.Stops,
                     ChooserType.LineStops,
                     ChooserType.Platforms,
-                    ChooserType.ReturnStop1,
-                    ChooserType.ReturnStop2,
                     ChooserType.ReturnStop,
                     ChooserType.ReturnStopVia,
                     ChooserType.ReturnPlatform,
@@ -204,8 +191,6 @@ fun ChooserScreen(
                     ChooserType.LineStops,
                         -> ImeAction.Next
 
-                    ChooserType.ReturnStop1,
-                    ChooserType.ReturnStop2,
                     ChooserType.ReturnLine,
                     ChooserType.ReturnStop,
                     ChooserType.ReturnStopVia,

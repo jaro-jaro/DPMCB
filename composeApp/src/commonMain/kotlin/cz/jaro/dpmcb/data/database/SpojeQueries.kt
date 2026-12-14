@@ -23,7 +23,6 @@ import cz.jaro.dpmcb.data.generated.SeqGroup
 import cz.jaro.dpmcb.data.generated.SeqOfConn
 import cz.jaro.dpmcb.data.generated.Stop
 import cz.jaro.dpmcb.data.generated.TimeCode
-import cz.jaro.dpmcb.data.realtions.connection.ConnectionBusInfo
 import cz.jaro.dpmcb.data.realtions.connection.GraphBus
 import cz.jaro.dpmcb.data.realtions.connection.StopNameTime
 import cz.jaro.dpmcb.data.realtions.departures.StopOfDeparture
@@ -75,8 +74,6 @@ interface SpojeQueries {
     suspend fun busesStartAndEnd(conns: List<BusName>, tabs: List<Table>): Map<BusName, BusStartEnd>
 
     suspend fun nowRunningBuses(connNames: Set<BusName>, groups: List<SequenceGroup>, tabs: List<Table>): Map<BusOfNowRunning, List<StopOfNowRunning>>
-
-    suspend fun connectionResultBuses(connNames: Set<BusName>, groups: List<SequenceGroup>, tabs: List<Table>): Map<ConnectionBusInfo, List<StopNameTime>>
 
     suspend fun codesOfSequences(tabs: List<Table>, groups: List<SequenceGroup>): Map<SequenceCode, Map<BusName, List<CodesOfBus>>>
 

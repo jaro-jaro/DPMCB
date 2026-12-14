@@ -8,8 +8,6 @@ enum class ChooserType {
     Lines,
     LineStops,
     Platforms,
-    ReturnStop1,
-    ReturnStop2,
     ReturnLine,
     ReturnStop,
     ReturnPlatform,

@@ -13,7 +13,7 @@ actual fun Navigator(
     navController: NavController,
 ): Navigator {
     window.onpopstate = {
-        navController.navigate(window.location.hash.removePrefix("#").ifBlank { Route.initialRoute }.work("BBBBBBBBBB"))
+        navController.navigate(window.location.hash.removePrefix("#").ifBlank { Route.INITIAL_ROUTE }.work("BBBBBBBBBB"))
     }
     return object : Navigator {
         override fun navigate(route: Route, replaceCurrentRoute: Boolean) {

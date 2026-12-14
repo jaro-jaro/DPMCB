@@ -44,8 +44,6 @@ class ChooserViewModel(
                 -> repo.lineNumbers(params.date).sortedBy { it }.map { Item(it.toShortLine().toString(), it) }
 
             ChooserType.Stops,
-            ChooserType.ReturnStop1,
-            ChooserType.ReturnStop2,
             ChooserType.ReturnStop,
             ChooserType.ReturnStopVia,
                 -> repo.stopNames(params.date).sortedBy { it.normalize() }.map { Item(it, it) }
@@ -199,8 +197,6 @@ class ChooserViewModel(
             Unit
         }
 
-        ChooserType.ReturnStop1,
-        ChooserType.ReturnStop2,
         ChooserType.ReturnStop,
         ChooserType.ReturnStopVia,
             -> navigator.navigateBackWithResult(ChooserResult(result.item as StopName, params.type))

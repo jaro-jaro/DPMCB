@@ -217,31 +217,6 @@ ORDER BY CASE
    ELSE -ConnStop.stopIndexOnLine
 END;
 
-connectionResultBuses:
--- groups: List<SequenceGroup>,
--- tabs: List<Table>,
---      ): Map<BusOfNowRunning, List<StopOfNowRunning>>
-
-SELECT Conn.name connName, Stop.stopName name, ConnStop.fixedCodes, ConnStop.platform, CASE
-    WHEN ConnStop.departure IS NULL THEN ConnStop.arrival
-    ELSE ConnStop.departure
-END time, ConnStop.departure, ConnStop.arrival, Line.vehicleType, SeqOfConn.sequence FROM ConnStop
-JOIN Conn ON Conn.connNumber = ConnStop.connNumber AND Conn.tab = ConnStop.tab
-JOIN Line ON Line.tab = ConnStop.tab
-JOIN Stop ON Stop.stopNumber = ConnStop.stopNumber AND Stop.tab = ConnStop.tab
-JOIN SeqOfConn ON SeqOfConn.connNumber = Conn.connNumber AND SeqOfConn.line = Conn.line
-WHERE Conn.name IN :connNames
-AND SeqOfConn.seqGroup IN :groups
-AND Conn.tab IN :tabs
-AND (
-    ConnStop.departure IS NOT NULL
-    OR ConnStop.arrival IS NOT NULL
-)
-ORDER BY CASE
-   WHEN Conn.direction = 'POSITIVE' THEN ConnStop.stopIndexOnLine
-   ELSE -ConnStop.stopIndexOnLine
-END;
-
 codesOfSequences:
 -- groups: List<SequenceGroup>,
 -- tabs: List<Table>
