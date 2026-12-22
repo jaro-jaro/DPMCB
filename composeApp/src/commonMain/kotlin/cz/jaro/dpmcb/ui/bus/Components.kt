@@ -59,8 +59,6 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import cz.jaro.dpmcb.data.types.BusName
-import cz.jaro.dpmcb.data.types.bus
 import cz.jaro.dpmcb.data.helperclasses.MutateFunction
 import cz.jaro.dpmcb.data.helperclasses.Offset
 import cz.jaro.dpmcb.data.helperclasses.toCzechAccusative
@@ -69,6 +67,8 @@ import cz.jaro.dpmcb.data.realtions.BusStop
 import cz.jaro.dpmcb.data.realtions.Empty
 import cz.jaro.dpmcb.data.realtions.PartOfConn
 import cz.jaro.dpmcb.data.realtions.StopType
+import cz.jaro.dpmcb.data.types.BusName
+import cz.jaro.dpmcb.data.types.bus
 import cz.jaro.dpmcb.ui.common.DateSelector
 import cz.jaro.dpmcb.ui.common.DelayBubble
 import cz.jaro.dpmcb.ui.common.IconWithTooltip
@@ -539,12 +539,13 @@ fun ShareLayout(graphicsLayer: GraphicsLayer, state: BusState.OK, part: PartOfCo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Name("${state.lineNumber}", suffix = "/${state.busName.bus()}")
-        VehicleIcon(state.lineTraction, modifier = Modifier.padding(horizontal = 8.dp), state.vehicleTraction)
+        VehicleIcon(state.lineTraction, modifier = Modifier.padding(horizontal = 8.dp), state.online?.vehicleTraction)
 
         if (state.online?.running?.delay != null) DelayBubble(state.online.running.delay)
-        if (state.vehicleNumber != null) Vehicle(
-            vehicle = state.vehicleNumber,
-            name = state.vehicleName,
+        Vehicle(
+            plate = state.online?.vehiclePlate,
+            number = state.online?.vehicleNumber,
+            name = state.online?.vehicleName,
             showInfoButton = false
         )
         Spacer(Modifier.weight(1F))
@@ -561,7 +562,7 @@ fun ShareLayout(graphicsLayer: GraphicsLayer, state: BusState.OK, part: PartOfCo
     ) {
         Timetable(
             onEvent = {},
-            onlineConnStops = state.online?.onlineConnStops,
+            onlineConnStopDelays = state.online?.stopDelays,
             nextStopIndex = state.online?.running?.nextStopIndex,
             stops = state.stops,
             traveledSegments = state.traveledSegments,

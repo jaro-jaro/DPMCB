@@ -29,9 +29,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cz.jaro.dpmcb.data.AppState
-import cz.jaro.dpmcb.data.types.bus
 import cz.jaro.dpmcb.data.realtions.Empty
 import cz.jaro.dpmcb.data.realtions.PartOfConn
+import cz.jaro.dpmcb.data.types.bus
 import cz.jaro.dpmcb.data.viewModel
 import cz.jaro.dpmcb.ui.common.DateSelector
 import cz.jaro.dpmcb.ui.common.DelayBubble
@@ -104,13 +104,7 @@ fun BusScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Name("${state.lineNumber}", suffix = "/${state.busName.bus()}")
-                        VehicleIcon(state.lineTraction, modifier = Modifier.padding(horizontal = 8.dp), state.vehicleTraction)
-//                        Wheelchair(
-//                            lowFloor = state.lowFloor,
-//                            confirmedLowFloor = state.online?.running?.confirmedLowFloor,
-//                            Modifier.padding(start = 8.dp),
-//                            enableCart = true,
-//                        )
+                        VehicleIcon(state.lineTraction, modifier = Modifier.padding(horizontal = 8.dp), state.online?.vehicleTraction)
 
                         Spacer(Modifier.weight(1F))
 
@@ -128,9 +122,10 @@ fun BusScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (state.online?.running?.delay != null) DelayBubble(state.online.running.delay)
-                        if (state.vehicleNumber != null) Vehicle(
-                            vehicle = state.vehicleNumber,
-                            name = state.vehicleName,
+                        Vehicle(
+                            plate = state.online?.vehiclePlate,
+                            number = state.online?.vehicleNumber,
+                            name = state.online?.vehicleName,
                         )
                     }
 
@@ -150,7 +145,7 @@ fun BusScreen(
                             Timetable(
                                 stops = state.stops,
                                 onEvent = onEvent.fromTimetable,
-                                onlineConnStops = state.online?.onlineConnStops,
+                                onlineConnStopDelays = state.online?.stopDelays,
                                 nextStopIndex = state.online?.running?.nextStopIndex,
                                 traveledSegments = state.traveledSegments,
                                 position = state.lineHeight,

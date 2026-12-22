@@ -47,13 +47,15 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cz.jaro.dpmcb.data.AppState
-import cz.jaro.dpmcb.data.types.LongLine
-import cz.jaro.dpmcb.data.types.toShortLine
 import cz.jaro.dpmcb.data.helperclasses.colorOfDelayText
 import cz.jaro.dpmcb.data.helperclasses.plus
 import cz.jaro.dpmcb.data.helperclasses.textItem
+import cz.jaro.dpmcb.data.helperclasses.timeToStringMinutes
+import cz.jaro.dpmcb.data.helperclasses.timeToStringSeconds
 import cz.jaro.dpmcb.data.helperclasses.toDelay
 import cz.jaro.dpmcb.data.helperclasses.truncatedToSeconds
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.toShortLine
 import cz.jaro.dpmcb.data.viewModel
 import cz.jaro.dpmcb.ui.main.DrawerAction
 import cz.jaro.dpmcb.ui.main.Navigator
@@ -183,7 +185,7 @@ private fun LazyListScope.busResult(
                     }
             ) {
                 Text(text = "${bus.lineNumber.toShortLine()} -> ${bus.destination}", Modifier.weight(1F))
-                Text(text = "${bus.vehicle}")
+                Text(text = "${bus.vehicleNumber ?: bus.vehiclePlate}")
             }
         }
 
@@ -249,14 +251,14 @@ private fun LazyListScope.line(
                     onEvent(NavToBus(bus.busName))
                 }
         ) {
-            if (bus.vehicle != null)
-                Text(text = "${bus.vehicle}: ${bus.nextStopName}", Modifier.weight(1F))
+            if (bus.vehiclePlate != null)
+                Text(text = "${bus.vehicleNumber ?: bus.vehiclePlate}: ${bus.nextStopName}", Modifier.weight(1F))
             else
                 Text(text = bus.nextStopName, Modifier.weight(1F))
-            Text(text = bus.nextStopTime.time.toString())
+            Text(text = bus.nextStopTime.timeToStringMinutes())
             if (online) bus.delay?.let { delay ->
                 Text(
-                    text = (bus.nextStopTime + delay.truncatedToSeconds()).time.toString(),
+                    text = (bus.nextStopTime + delay.truncatedToSeconds()).timeToStringSeconds(),
                     Modifier.padding(start = 8.dp),
                     color = colorOfDelayText(delay),
                 )
@@ -296,7 +298,7 @@ private fun LazyListScope.notRunning(
                     }
             ) {
                 Text(text = "${bus.lineNumber.toShortLine()} -> ${bus.destination}", Modifier.weight(1F))
-                if (bus.vehicle != null) Text(text = "${bus.vehicle}")
+                if (bus.vehiclePlate != null) Text(text = "${bus.vehicleNumber ?: bus.vehiclePlate}")
             }
         }
 

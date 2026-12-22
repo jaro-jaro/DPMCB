@@ -4,7 +4,6 @@ import cz.jaro.dpmcb.data.types.SequenceCode
 import kotlinx.datetime.LocalDate
 
 sealed interface FindBusEvent {
-    data class DownloadVehicles(val onSuccess: () -> Unit, val onFail: () -> Unit) : FindBusEvent
     data object Confirm : FindBusEvent
     data object ConfirmLine : FindBusEvent
     data object ConfirmVehicle : FindBusEvent

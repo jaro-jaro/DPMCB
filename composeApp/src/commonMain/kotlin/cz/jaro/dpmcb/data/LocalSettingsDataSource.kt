@@ -7,16 +7,12 @@ import com.russhwolf.settings.coroutines.getStringOrNullStateFlow
 import com.russhwolf.settings.set
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.MutateLambda
-import cz.jaro.dpmcb.data.helperclasses.SystemClock
 import cz.jaro.dpmcb.data.helperclasses.Traction
-import cz.jaro.dpmcb.data.helperclasses.dayPeriod
 import cz.jaro.dpmcb.data.helperclasses.fromJson
 import cz.jaro.dpmcb.data.helperclasses.mapState
 import cz.jaro.dpmcb.data.helperclasses.toJson
-import cz.jaro.dpmcb.data.helperclasses.todayHere
 import cz.jaro.dpmcb.data.helperclasses.unaryPlus
 import cz.jaro.dpmcb.data.types.LongLine
-import cz.jaro.dpmcb.data.types.RegistrationNumber
 import cz.jaro.dpmcb.data.types.SequenceCode
 import cz.jaro.dpmcb.data.types.SequenceModifiers
 import cz.jaro.dpmcb.data.types.VehicleType
@@ -28,15 +24,9 @@ import cz.jaro.dpmcb.data.types.modifiers
 import cz.jaro.dpmcb.data.types.part
 import cz.jaro.dpmcb.data.types.sequenceNumber
 import cz.jaro.dpmcb.data.types.typeChar
-import cz.jaro.dpmcb.data.types.withPart
-import cz.jaro.dpmcb.data.types.withoutType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.daysUntil
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import kotlinx.serialization.json.Json
 
 interface LocalSettingsDataSource {
@@ -48,67 +38,7 @@ interface LocalSettingsDataSource {
 
     val hasCard: StateFlow<Boolean>
     fun changeCard(value: Boolean)
-
-    val vehicleNumbersOnSequences: StateFlow<Map<LocalDate, Map<SequenceCode, RegistrationNumber>>>
-    fun changeVehicleNumbersOnSequences(update: MutateLambda<Map<LocalDate, Map<SequenceCode, RegistrationNumber>>>)
 }
-
-private fun LocalSettingsDataSource.setVehicles(data: Map<LocalDate, Map<SequenceCode, RegistrationNumber>>, reliable: Boolean) {
-    changeVehicleNumbersOnSequences { current ->
-        current.toMutableMap().also {
-            data.forEach { [date, vehicles] ->
-                if (reliable)
-                    it[date] = it.getOrElse(date) { mapOf() } + vehicles
-                else
-                    it[date] = vehicles + it.getOrElse(date) { mapOf() }
-            }
-        }.filterKeys { date -> date.daysUntil(SystemClock.todayHere()) <= 7 }
-    }
-}
-
-suspend fun SpojeRepository.pushVehicles(date: LocalDate, vehicles: Map<SequenceCode, RegistrationNumber>, reliable: Boolean = true) {
-    val yesterday = date - 1.dayPeriod
-    val tomorrow = date + 1.dayPeriod
-    val yesterdayVehicles =
-        vehicles.filterKeys { sequence ->
-            val isNight = sequence.line().startsWith('5') && sequence.line().length == 2
-            val isMorning = sequence.modifiers().part() == 2
-
-            isNight && isMorning
-        }.mapKeys { [sequence] ->
-            val yesterdayRunning =
-                todayRunningSequences(yesterday).await().keys
-            val yesterdaySequence = yesterdayRunning.first {
-                it.withoutType() == sequence.withoutType().withPart(1)
-            }
-            yesterdaySequence
-        }
-    val tomorrowVehicles =
-        vehicles.filterKeys { sequence ->
-            val isNight = sequence.line().startsWith('5') && sequence.line().length == 2
-            val isMorning = sequence.modifiers().part() == 2
-
-            isNight && !isMorning
-        }.mapKeys { [sequence] ->
-            val tomorrowRunning =
-                todayRunningSequences(tomorrow).await().keys
-            val tomorrowSequence = tomorrowRunning.first {
-                it.withoutType() == sequence.withoutType().withPart(2)
-            }
-            tomorrowSequence
-        }
-    setVehicles(
-        data = mapOf(
-            yesterday to yesterdayVehicles,
-            date to vehicles,
-            tomorrow to tomorrowVehicles
-        ),
-        reliable = reliable,
-    )
-}
-
-suspend fun SpojeRepository.pushVehicle(date: LocalDate, sequence: SequenceCode, vehicle: RegistrationNumber, reliable: Boolean = true) =
-    pushVehicles(date, mapOf(sequence to vehicle), reliable)
 
 val LocalSettingsDataSource.versions get() = loadedData.value.versions
 val LocalSettingsDataSource.dividedSequencesWithMultipleBuses get() = loadedData.value.dividedSequencesWithMultipleBuses
@@ -178,14 +108,12 @@ class MultiplatformSettingsDataSource(
         const val DATA = "data"
         const val SETTINGS = "nastaveni"
         const val CARD = "prukazka"
-        const val VEHICLES = "vehiclesOnSequences"
     }
 
     object DefaultValues {
         val DATA = DownloadedData()
         val SETTINGS = Settings()
         const val CARD = false
-        val VEHICLES = emptyMap<LocalDate, Map<SequenceCode, RegistrationNumber>>()
     }
 
     private val json = Json {
@@ -220,15 +148,5 @@ class MultiplatformSettingsDataSource(
 
     override fun changeCard(value: Boolean) {
         data[Keys.CARD] = value
-    }
-
-    override val vehicleNumbersOnSequences = data
-        .getStringOrNullStateFlow(scope, Keys.VEHICLES)
-        .mapState(scope) {
-            it?.fromJson(json) ?: DefaultValues.VEHICLES
-        }
-
-    override fun changeVehicleNumbersOnSequences(update: MutateLambda<Map<LocalDate, Map<SequenceCode, RegistrationNumber>>>) {
-        data[Keys.VEHICLES] = update(vehicleNumbersOnSequences.value).toJson(json)
     }
 }

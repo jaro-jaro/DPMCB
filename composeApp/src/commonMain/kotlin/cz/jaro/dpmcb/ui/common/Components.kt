@@ -36,14 +36,11 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.LocalTextSelectionColors
 import androidx.compose.foundation.text.selection.TextSelectionColors
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Accessible
 import androidx.compose.material.icons.automirrored.filled.ArrowLeft
 import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.automirrored.filled.ArrowRightAlt
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.NotAccessible
-import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.Wifi
 import androidx.compose.material.icons.filled.WifiOff
 import androidx.compose.material3.Badge
@@ -122,9 +119,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toIntSize
 import androidx.compose.ui.window.DialogProperties
-import cz.jaro.dpmcb.data.types.Platform
-import cz.jaro.dpmcb.data.types.RegistrationNumber
-import cz.jaro.dpmcb.data.types.StopName
 import cz.jaro.dpmcb.data.helperclasses.Offset
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
 import cz.jaro.dpmcb.data.helperclasses.Traction
@@ -138,6 +132,10 @@ import cz.jaro.dpmcb.data.helperclasses.toDelay
 import cz.jaro.dpmcb.data.helperclasses.todayHere
 import cz.jaro.dpmcb.data.helperclasses.unaryPlus
 import cz.jaro.dpmcb.data.realtions.StopType
+import cz.jaro.dpmcb.data.types.Platform
+import cz.jaro.dpmcb.data.types.RegistrationNumber
+import cz.jaro.dpmcb.data.types.RegistrationPlate
+import cz.jaro.dpmcb.data.types.StopName
 import cz.jaro.dpmcb.ui.common.icons.LeftHalfDisk
 import cz.jaro.dpmcb.ui.common.icons.RightHalfDisk
 import cz.jaro.dpmcb.ui.theme.Colors
@@ -165,7 +163,6 @@ import kotlinx.datetime.plus
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.Font
 import org.jetbrains.compose.resources.vectorResource
-import kotlin.random.Random
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Instant
@@ -383,20 +380,28 @@ fun invertedVehicleIconGraphicsLayer(
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-fun Vehicle(vehicle: RegistrationNumber?, name: String?, showInfoButton: Boolean = true) {
-    if (vehicle != null) {
+fun Vehicle(
+    plate: RegistrationPlate?,
+    number: RegistrationNumber?,
+    name: String?,
+    showInfoButton: Boolean = true,
+) {
+    if (plate != null || number != null) {
         if (name != null) {
             Text(
                 text = name,
                 Modifier.padding(start = 8.dp),
             )
             Text(
-                text = " (ev. č. $vehicle)",
+                text = " (ev. č. $number)",
                 Modifier.padding(end = 8.dp),
                 style = MaterialTheme.typography.bodySmall,
             )
-        } else Text(
-            text = "ev. č. $vehicle",
+        } else if (number != null) Text(
+            text = "ev. č. $number",
+            Modifier.padding(horizontal = 8.dp),
+        ) else Text(
+            text = "$plate",
             Modifier.padding(horizontal = 8.dp),
         )
         val openWebsite = openWebsiteLauncher
@@ -404,7 +409,10 @@ fun Vehicle(vehicle: RegistrationNumber?, name: String?, showInfoButton: Boolean
             Icons.Default.Info,
             "Zobrazit informace o voze",
             Modifier.clickable {
-                openWebsite("https://seznam-autobusu.cz/seznam?operatorName=DP+města+České+Budějovice&prov=1&evc=$vehicle")
+                openWebsite(
+                    if (number != null) "https://seznam-autobusu.cz/seznam?operatorName=DP+města+České+Budějovice&prov=1&evc=$number"
+                    else "https://seznam-autobusu.cz/seznam?operatorName=DP+města+České+Budějovice&prov=1&spz=$plate"
+                )
             },
         )
     }
@@ -421,40 +429,6 @@ fun DelayBubble(delayMin: Duration) {
             text = delayMin.toDelay(),
         )
     }
-}
-
-@Suppress("unused")
-@Composable
-@OptIn(ExperimentalMaterial3Api::class)
-fun Wheelchair(
-    lowFloor: Boolean,
-    confirmedLowFloor: Boolean?,
-    modifier: Modifier = Modifier,
-    enableCart: Boolean = false,
-) {
-    IconWithTooltip(
-        imageVector = remember(lowFloor, confirmedLowFloor) {
-            when {
-                enableCart && Random.nextFloat() < .01F -> Icons.Default.ShoppingCart
-                confirmedLowFloor == true -> Icons.AutoMirrored.Filled.Accessible
-                confirmedLowFloor == false -> Icons.Default.NotAccessible
-                lowFloor -> Icons.AutoMirrored.Filled.Accessible
-                else -> Icons.Default.NotAccessible
-            }
-        },
-        contentDescription = when {
-            confirmedLowFloor == true -> "Potvrzený nízkopodlažní vůz"
-            confirmedLowFloor == false -> "Potvrzený vysokopodlažní vůz"
-            lowFloor -> "Plánovaný nízkopodlažní vůz"
-            else -> "Nezaručený nízkopodlažní vůz"
-        },
-        modifier,
-        tint = when {
-            confirmedLowFloor == false && lowFloor -> MaterialTheme.colorScheme.error
-            confirmedLowFloor != null -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.onSurface
-        }
-    )
 }
 
 @Composable

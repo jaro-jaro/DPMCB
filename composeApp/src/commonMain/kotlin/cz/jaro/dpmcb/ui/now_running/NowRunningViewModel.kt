@@ -5,17 +5,19 @@ import cz.jaro.dpmcb.data.AppState
 import cz.jaro.dpmcb.data.OnlineModeManager
 import cz.jaro.dpmcb.data.OnlineRepository
 import cz.jaro.dpmcb.data.SpojeRepository
-import cz.jaro.dpmcb.data.types.BusName
-import cz.jaro.dpmcb.data.types.LongLine
-import cz.jaro.dpmcb.data.types.RegistrationNumber
-import cz.jaro.dpmcb.data.types.SequenceCode
-import cz.jaro.dpmcb.data.types.Direction
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
 import cz.jaro.dpmcb.data.helperclasses.groupByPair
 import cz.jaro.dpmcb.data.helperclasses.middleDestination
 import cz.jaro.dpmcb.data.helperclasses.stateInViewModel
 import cz.jaro.dpmcb.data.helperclasses.timeHere
 import cz.jaro.dpmcb.data.helperclasses.todayHere
+import cz.jaro.dpmcb.data.types.BusName
+import cz.jaro.dpmcb.data.types.Direction
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.RegistrationNumber
+import cz.jaro.dpmcb.data.types.RegistrationPlate
+import cz.jaro.dpmcb.data.types.SequenceCode
+import cz.jaro.dpmcb.data.vehicleNumber
 import cz.jaro.dpmcb.ui.common.generateRouteWithArgs
 import cz.jaro.dpmcb.ui.main.Navigator
 import cz.jaro.dpmcb.ui.main.Route
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.atDate
 import kotlin.time.Duration
@@ -82,24 +85,25 @@ class NowRunningViewModel(
         }
     }
 
-    private val onlineList = onlineRepo.nowRunningBuses().combine(repo.vehicleNumbersOnSequences) { onlineConns, vehicles ->
+    private val onlineList = onlineRepo.nowRunningBuses().map { onlineConns ->
         val buses = repo.nowRunningBusDetails(onlineConns.keys, SystemClock.todayHere())
         onlineConns
             .mapNotNull { [name, onlineConn] ->
                 val bus = buses[name] ?: return@mapNotNull null
-                val indexOnLine = bus.stops.indexOfLast { it.time == onlineConn.nextStop }
-                val vehicle = vehicles[SystemClock.todayHere()]?.get(bus.sequence)
+                val nextStop = bus.stops.lastOrNull { it.time == onlineConn.nextStopTime }
+                val indexOnLine = bus.stops.indexOf(nextStop)
+                val vehiclePlate = onlineConn.vehicle
                 RunningConnPlus(
                     busName = bus.busName,
-                    nextStopName = bus.stops.lastOrNull { it.time == onlineConn.nextStop }?.name ?: return@mapNotNull null,
-                    nextStopTime = bus.stops.lastOrNull { it.time == onlineConn.nextStop }?.time?.atDate(SystemClock.todayHere())
-                        ?: return@mapNotNull null,
-                    delay = onlineConn.delayMin?.toDouble()?.minutes,
+                    nextStopName = nextStop?.name ?: return@mapNotNull null,
+                    nextStopTime = nextStop.time.atDate(SystemClock.todayHere()),
+                    delay = onlineConn.delay?.seconds,
                     indexOnLine = indexOnLine,
                     direction = bus.direction,
                     lineNumber = bus.lineNumber,
                     destination = repo.middleDestination(bus.lineNumber, bus.stops.map { it.name }, indexOnLine) ?: bus.stops.last().name,
-                    vehicle = vehicle ?: onlineConn.vehicle ?: return@mapNotNull null,
+                    vehiclePlate = vehiclePlate ?: return@mapNotNull null,
+                    vehicleNumber = vehiclePlate.let(repo::vehicleNumber),
                     sequence = bus.sequence,
                 )
             }
@@ -111,12 +115,12 @@ class NowRunningViewModel(
         }
     }.stateInViewModel(SharingStarted.WhileSubscribed(stopTimeout = 5.seconds), null)
 
-    private val offlineList = repo.nowRunning.combine(repo.vehicleNumbersOnSequences) { busNames, vehicles ->
+    // TODO: Find vehicle from endpoint
+    private val offlineList = repo.nowRunning.map { busNames ->
         repo.nowRunningBusDetails(busNames, SystemClock.todayHere()).values
             .map { bus ->
                 val [indexOnLine, nextStop] = bus.stops.withIndex().find { SystemClock.timeHere() < it.value.time } ?: bus.stops.withIndex()
                     .last()
-                val vehicle = vehicles[SystemClock.todayHere()]?.get(bus.sequence)
                 RunningConnPlus(
                     busName = bus.busName,
                     nextStopName = nextStop.name,
@@ -126,7 +130,8 @@ class NowRunningViewModel(
                     direction = bus.direction,
                     lineNumber = bus.lineNumber,
                     destination = repo.middleDestination(bus.lineNumber, bus.stops.map { it.name }, indexOnLine) ?: bus.stops.last().name,
-                    vehicle = vehicle,
+                    vehiclePlate = null,
+                    vehicleNumber = null,
                     sequence = bus.sequence,
                 )
             }
@@ -182,7 +187,7 @@ private fun resultListLine(list: List<RunningConnPlus>) = list
 
 private fun resultListRegN(list: List<RunningConnPlus>) = list
     .sortedWith(
-        compareBy { it.vehicle }
+        compareBy { it.vehicleNumber ?: it.vehiclePlate }
     )
     .map(RunningConnPlus::toRunningVehicle)
 
@@ -201,7 +206,8 @@ data class RunningConnPlus(
     val direction: Direction,
     val lineNumber: LongLine,
     val destination: String,
-    val vehicle: RegistrationNumber?,
+    val vehiclePlate: RegistrationPlate?,
+    val vehicleNumber: RegistrationNumber?,
     val sequence: SequenceCode?,
 ) {
     fun toRunningDelayedBus() = RunningDelayedBus(
@@ -216,7 +222,8 @@ data class RunningConnPlus(
         busName = busName,
         lineNumber = lineNumber,
         destination = destination,
-        vehicle = vehicle,
+        vehiclePlate = vehiclePlate,
+        vehicleNumber = vehicleNumber,
         sequence = sequence,
     )
 
@@ -225,7 +232,8 @@ data class RunningConnPlus(
         nextStopName = nextStopName,
         nextStopTime = nextStopTime,
         delay = delay,
-        vehicle = vehicle,
+        vehiclePlate = vehiclePlate,
+        vehicleNumber = vehicleNumber,
         sequence = sequence,
     )
 }

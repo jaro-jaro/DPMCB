@@ -1,25 +1,13 @@
 package cz.jaro.dpmcb.ui.sequence
 
 import androidx.lifecycle.ViewModel
-import com.fleeksoft.ksoup.Ksoup
-import com.fleeksoft.ksoup.network.parseGetRequest
 import cz.jaro.dpmcb.data.Logger
 import cz.jaro.dpmcb.data.OnlineRepository
 import cz.jaro.dpmcb.data.SpojeRepository
-import cz.jaro.dpmcb.data.types.RegistrationNumber
-import cz.jaro.dpmcb.data.types.SequenceCode
-import cz.jaro.dpmcb.data.types.line
-import cz.jaro.dpmcb.data.types.modifiers
-import cz.jaro.dpmcb.data.types.part
-import cz.jaro.dpmcb.data.types.sequenceNumber
-import cz.jaro.dpmcb.data.types.toRegNum
-import cz.jaro.dpmcb.data.types.toShortLine
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
-import cz.jaro.dpmcb.data.helperclasses.dayPeriod
 import cz.jaro.dpmcb.data.helperclasses.filterFixedCodesAndMakeReadable
 import cz.jaro.dpmcb.data.helperclasses.filterTimeCodesAndMakeReadable
-import cz.jaro.dpmcb.data.helperclasses.launch
 import cz.jaro.dpmcb.data.helperclasses.minus
 import cz.jaro.dpmcb.data.helperclasses.nowFlow
 import cz.jaro.dpmcb.data.helperclasses.nowHere
@@ -28,10 +16,12 @@ import cz.jaro.dpmcb.data.helperclasses.runsAt
 import cz.jaro.dpmcb.data.helperclasses.stateInViewModel
 import cz.jaro.dpmcb.data.helperclasses.todayHere
 import cz.jaro.dpmcb.data.helperclasses.validityString
-import cz.jaro.dpmcb.data.pushVehicle
 import cz.jaro.dpmcb.data.seqConnection
 import cz.jaro.dpmcb.data.seqName
+import cz.jaro.dpmcb.data.types.SequenceCode
+import cz.jaro.dpmcb.data.types.toShortLine
 import cz.jaro.dpmcb.data.vehicleName
+import cz.jaro.dpmcb.data.vehicleNumber
 import cz.jaro.dpmcb.data.vehicleTraction
 import cz.jaro.dpmcb.ui.common.TimetableEvent
 import cz.jaro.dpmcb.ui.common.toSimpleTime
@@ -39,20 +29,15 @@ import cz.jaro.dpmcb.ui.main.Navigator
 import cz.jaro.dpmcb.ui.main.Route
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.minus
 import kotlin.time.Duration
-import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.ExperimentalTime
 
-@OptIn(ExperimentalTime::class)
 class SequenceViewModel(
     private val repo: SpojeRepository,
     onlineRepo: OnlineRepository,
@@ -105,6 +90,7 @@ class SequenceViewModel(
             height = 0F,
             traveledSegments = 0,
             date = params.date,
+            vehiclePlate = null,
             vehicleNumber = null,
             vehicleName = null,
             vehicleTraction = null,
@@ -115,8 +101,8 @@ class SequenceViewModel(
         if (params.date != SystemClock.todayHere()) return@combine null
         if (info !is SequenceState.OK) return@combine null
         val onlineConn = onlineConns.entries.find { onlineConn -> onlineConn.key in info.buses.map { it.busName } }
-        if (onlineConn?.value?.delayMin == null) return@combine null
-        return@combine onlineConn.value
+        if (onlineConn?.value?.delay == null) return@combine null
+        return@combine onlineConn
     }
         .flowOn(Dispatchers.IO)
         .stateInViewModel(SharingStarted.WhileSubscribed(5_000), null)
@@ -125,7 +111,7 @@ class SequenceViewModel(
 
         if (info !is SequenceState.OK) return@combine null
 
-        val runningBus = onlineConn?.let { info.buses.find { it.busName == onlineConn.name } }
+        val runningBus = onlineConn?.let { info.buses.find { it.busName == onlineConn.key } }
             ?: info.buses.find { (busName, stops) ->
                 stops.first().time <= SystemClock.nowHere() && SystemClock.nowHere() <= stops.last().time
             }
@@ -134,7 +120,8 @@ class SequenceViewModel(
             runningBus == null -> null
             params.date != SystemClock.todayHere() -> null
             // Je na mapě
-            onlineConn?.nextStop != null -> runningBus.stops.indexOfLast { it.time == onlineConn.nextStop }.coerceAtLeast(1) - 1
+            onlineConn?.value?.nextStopTime != null -> runningBus.stops
+                .indexOfLast { it.time == onlineConn.value.nextStopTime }.coerceAtLeast(1) - 1
             runningBus.stops.last().time < now -> runningBus.stops.lastIndex
             else -> runningBus.stops.indexOfLast { it.time < now }.coerceAtLeast(0)
         }
@@ -146,7 +133,7 @@ class SequenceViewModel(
 
         if (traveledSegments == null) return@combine 0F
 
-        val runningBus = onlineConn?.let { info.buses.find { it.busName == onlineConn.name } }
+        val runningBus = onlineConn?.let { info.buses.find { it.busName == onlineConn.key } }
             ?: info.buses.find { (busName, stops) ->
                 stops.first().time <= SystemClock.nowHere() && SystemClock.nowHere() <= stops.last().time
             }
@@ -155,10 +142,10 @@ class SequenceViewModel(
 
         if (runningBus.stops.lastIndex < traveledSegments) return@combine 0F
 
-        val departureFromLastStop = runningBus.stops[traveledSegments].time + (onlineConn?.delayMin?.toDouble() ?: .0).seconds
+        val departureFromLastStop = runningBus.stops[traveledSegments].time + (onlineConn?.value?.delay ?: 0).seconds
 
         val arrivalToNextStop =
-            (runningBus.stops.getOrNull(traveledSegments + 1)?.time?.plus(onlineConn?.delayMin?.toDouble()?.seconds ?: 0.seconds))
+            (runningBus.stops.getOrNull(traveledSegments + 1)?.time?.plus(onlineConn?.value?.delay?.seconds ?: 0.seconds))
 
         val length = arrivalToNextStop?.minus(departureFromLastStop) ?: Duration.INFINITE
 
@@ -167,37 +154,33 @@ class SequenceViewModel(
         traveledSegments + (passed.inWholeSeconds / length.inWholeSeconds.toFloat()).coerceAtMost(1F)
     }
 
-    private val downloadedVehicle = MutableStateFlow(null as RegistrationNumber?)
-
-    val state = cz.jaro.dpmcb.data.helperclasses.combine(
+    val state = combine(
         info,
         traveledSegments,
         lineHeight,
         nowRunningOnlineConn,
-        downloadedVehicle,
-        repo.vehicleNumbersOnSequences,
-    ) { info, traveledSegments, lineHeight, onlineConn, downloadedVehicle, vehicles ->
+    ) { info, traveledSegments, lineHeight, onlineConn ->
         if (info !is SequenceState.OK) return@combine info
-        val vehicle = vehicles[info.date]?.get(info.sequence) ?: downloadedVehicle
+        val vehiclePlate = onlineConn?.value?.vehicle
         info.copy(
-            vehicleNumber = vehicle,
-            vehicleName = vehicle?.let(repo::vehicleName),
-            vehicleTraction = vehicle?.let { repo.vehicleTraction(it) ?: info.lineTraction },
+            vehiclePlate = vehiclePlate,
+            vehicleNumber = vehiclePlate?.let(repo::vehicleNumber),
+            vehicleName = vehiclePlate?.let(repo::vehicleNumber)?.let(repo::vehicleName),
+            vehicleTraction = vehiclePlate?.let(repo::vehicleNumber)?.let { repo.vehicleTraction(it) ?: info.lineTraction },
         ).let { info2 ->
             if (params.date != SystemClock.todayHere()) return@combine info2
             info2.copy(
                 height = lineHeight,
                 traveledSegments = traveledSegments ?: 0,
             ).let { info3 ->
-                if (onlineConn?.delayMin == null) return@combine info3
+                if (onlineConn?.value?.delay == null) return@combine info3
                 info3.copy(
                     online = SequenceState.OnlineState(
-                        delay = onlineConn.delayMin.toDouble().minutes,
-                        confirmedLowFloor = onlineConn.lowFloor,
+                        delay = onlineConn.value.delay!!.seconds,
                     ),
                     buses = info3.buses.map {
                         it.copy(
-                            isRunning = it.busName == onlineConn.name
+                            isRunning = it.busName == onlineConn.key
                         )
                     },
                 )
@@ -211,57 +194,6 @@ class SequenceViewModel(
         is SequenceEvent.TimetableClick -> when (e.e) {
             is TimetableEvent.StopClick -> navigator.navigate(Route.Departures(params.date, e.e.stopName, e.e.time.time.toSimpleTime()))
             is TimetableEvent.TimetableClick -> navigator.navigate(Route.Timetable(params.date, e.e.line, e.e.stop, e.e.platform, e.e.direction))
-        }
-
-        is SequenceEvent.FindBus -> {
-            val state = state.value
-            require(state is SequenceState.OK)
-            launch {
-                val isNight = params.sequence.line().startsWith('5') &&
-                        params.sequence.line().length == 2
-                val isMorning = params.sequence.modifiers().part() == 2
-                val yesterday = state.date - 1.dayPeriod
-                val doc = try {
-                    val date = if (isNight && isMorning) yesterday else state.date
-
-                    Ksoup.parseGetRequest(
-                        "https://seznam-autobusu.cz/vypravenost/mhd-cb/vypis?datum=${date}&linka=${params.sequence.line()}&kurz=${params.sequence.sequenceNumber()}"
-                    )
-                } catch (ex: Exception) {
-                    ex.printStackTrace()
-                    recordException(ex)
-                    e.onLost()
-                    return@launch
-                }
-                val data = doc
-                    .body()
-                    .select("#snippet--table > div > table > tbody")
-                    .single()
-                    .children()
-                    .filter { !it.hasClass("table-header") }
-                    .map {
-                        Pair(
-                            it.getElementsByClass("car").single().text().toRegNum(),
-                            it.getElementsByClass("note").single().text(),
-                        )
-                    }
-
-                downloadedVehicle.value =
-                    if (data.isEmpty()) null.also { e.onLost() }
-                    else if (data.size == 1) data.single().first.also(e.onFound)
-                    else {
-                        val cast = when (params.sequence.modifiers().part()) {
-                            1 -> "ran"
-                            2 -> "odpo"
-                            else -> null
-                        }
-                        if (cast == null) null.also { e.onLost() }
-                        else data.find { it.second.contains(cast) }?.first?.also(e.onFound) ?: null.also { e.onLost() }
-                    }
-                if (downloadedVehicle.value != null)
-                    repo.pushVehicle(state.date, state.sequence, downloadedVehicle.value!!, reliable = false)
-            }
-            Unit
         }
 
         is SequenceEvent.ChangeDate -> navigator.navigate(Route.Sequence(e.date, params.sequence))

@@ -21,7 +21,6 @@ import kotlinx.datetime.todayIn
 import kotlin.time.Clock
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
-import kotlin.time.ExperimentalTime
 
 fun LocalDate.toCzechLocative() = when (SystemClock.todayHere().daysUntil(this)) {
     0 -> "dnes"
@@ -140,3 +139,6 @@ fun DayOfWeek.cz() = when (this) {
 }
 
 fun Duration?.orZero() = this ?: Duration.ZERO
+
+fun LocalDateTime.timeToStringSeconds() = if (second == 0) "$time:00" else "$time"
+fun LocalDateTime.timeToStringMinutes() = "$time"

@@ -72,8 +72,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cz.jaro.dpmcb.data.AppState
-import cz.jaro.dpmcb.data.types.isInvalid
-import cz.jaro.dpmcb.data.types.toShortLine
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.colorOfDelayText
 import cz.jaro.dpmcb.data.helperclasses.minus
@@ -81,9 +79,13 @@ import cz.jaro.dpmcb.data.helperclasses.nowFlow
 import cz.jaro.dpmcb.data.helperclasses.onSecondaryClick
 import cz.jaro.dpmcb.data.helperclasses.plus
 import cz.jaro.dpmcb.data.helperclasses.timeFlow
+import cz.jaro.dpmcb.data.helperclasses.timeToStringMinutes
+import cz.jaro.dpmcb.data.helperclasses.timeToStringSeconds
 import cz.jaro.dpmcb.data.helperclasses.toCzechLocative
 import cz.jaro.dpmcb.data.helperclasses.truncatedToSeconds
 import cz.jaro.dpmcb.data.realtions.StopType
+import cz.jaro.dpmcb.data.types.isInvalid
+import cz.jaro.dpmcb.data.types.toShortLine
 import cz.jaro.dpmcb.data.viewModel
 import cz.jaro.dpmcb.ui.chooser.ChooserType
 import cz.jaro.dpmcb.ui.common.ChooserResult
@@ -590,15 +592,15 @@ private fun BusDeparture(
 
                 if (info.compactMode) {
                     Text(
-                        text = if (0.minutes <= runsIn && runsIn < 30.minutes) runsIn.asString() else "${departureState.time.time}",
+                        text = if (0.minutes <= runsIn && runsIn < 30.minutes) runsIn.asString() else departureState.time.timeToStringMinutes(),
                         color = if (delay == null || runsIn < 0.minutes) MaterialTheme.colorScheme.onSurface else colorOfDelayText(delay),
                     )
                 } else {
                     Text(
-                        text = "${departureState.time.time}"
+                        text = departureState.time.timeToStringMinutes()
                     )
                     if (delay != null && runsIn > 0.minutes) Text(
-                        text = "${(departureState.time + delay.truncatedToSeconds()).time}",
+                        text = (departureState.time + delay.truncatedToSeconds()).timeToStringSeconds(),
                         color = colorOfDelayText(delay),
                         modifier = Modifier.padding(start = 8.dp)
                     )
@@ -617,10 +619,10 @@ private fun BusDeparture(
                         fontSize = 20.sp
                     )
                     if (delay != null) Text(
-                        text = (nextStop.second + delay.truncatedToSeconds()).time.toString(),
+                        text = (nextStop.second + delay.truncatedToSeconds()).timeToStringSeconds(),
                         color = colorOfDelayText(delay)
                     )
-                    else Text(nextStop.second.toString())
+                    else Text(nextStop.second.timeToStringMinutes())
                 }
             }
         }

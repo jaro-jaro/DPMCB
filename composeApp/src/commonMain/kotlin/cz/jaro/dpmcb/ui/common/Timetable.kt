@@ -34,22 +34,22 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import cz.jaro.dpmcb.data.types.LongLine
-import cz.jaro.dpmcb.data.types.Platform
-import cz.jaro.dpmcb.data.types.Direction
 import cz.jaro.dpmcb.data.helperclasses.Offset
 import cz.jaro.dpmcb.data.helperclasses.colorOfDelayText
-import cz.jaro.dpmcb.data.helperclasses.minus
 import cz.jaro.dpmcb.data.helperclasses.onSecondaryClick
 import cz.jaro.dpmcb.data.helperclasses.plus
-import cz.jaro.dpmcb.data.jikord.OnlineConnStop
+import cz.jaro.dpmcb.data.helperclasses.timeToStringMinutes
+import cz.jaro.dpmcb.data.helperclasses.timeToStringSeconds
+import cz.jaro.dpmcb.data.jikord.OnlineConnStopDelay
 import cz.jaro.dpmcb.data.realtions.BusStop
 import cz.jaro.dpmcb.data.realtions.PartOfConn
 import cz.jaro.dpmcb.data.realtions.canGetOn
 import cz.jaro.dpmcb.data.realtions.isNullOrEmpty
+import cz.jaro.dpmcb.data.types.Direction
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.Platform
 import cz.jaro.dpmcb.ui.theme.Colors
 import kotlinx.datetime.LocalDateTime
-import kotlin.time.Duration.Companion.minutes
 
 sealed interface TimetableEvent {
     data class StopClick(val stopName: String, val time: LocalDateTime) : TimetableEvent
@@ -60,7 +60,7 @@ sealed interface TimetableEvent {
 fun Timetable(
     stops: List<BusStop>,
     onEvent: (TimetableEvent) -> Unit,
-    onlineConnStops: List<OnlineConnStop>?,
+    onlineConnStopDelays: List<OnlineConnStopDelay>?,
     nextStopIndex: Int?,
     showLine: Boolean = true,
     traveledSegments: Int = 0,
@@ -100,15 +100,16 @@ fun Timetable(
         val isFirst = indexOnBus == 0
         val isLast = indexOnBus == lastIndex
         val passed = traveledSegments >= indexOnBus
-        val onlineStop = onlineConnStops?.find { it.scheduledTime == stop.time.time }
-        val previousOnlineStop = onlineConnStops?.getOrNull(onlineConnStops.indexOf(onlineStop) - 1)
+        val onlineStopDelay = onlineConnStopDelays?.getOrNull(indexOnBus)
+        val arrivalDelay = onlineStopDelay?.arrival
+        val departureDelay = onlineStopDelay?.departure ?: arrivalDelay
         val highlighted = highlight == null || indexOnBus in highlight
         val defaultColor =
             if (indexOnBus == nextStopIndex) MaterialTheme.colorScheme.secondary
             else if (highlighted) MaterialTheme.colorScheme.onSurface
             else Colors.dimmedContent
         val a = if (indexOnBus == nextStopIndex || highlighted) 1F else .5F
-        val platform = onlineStop?.platform ?: stop.platform
+        val platform = stop.platform
         val departs = stop.type.canGetOn && index < filteredStops.lastIndex
 
         var showDropDown by rememberSaveable { mutableStateOf(false) }
@@ -167,15 +168,15 @@ fun Timetable(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "${stop.arrival?.time ?: stop.time.time}",
+                    text = (stop.arrival ?: stop.time).timeToStringMinutes(),
                     color = defaultColor,
                 )
-                if (stop.arrival != null && previousOnlineStop != null) Text(
-                    text = "${(stop.arrival + previousOnlineStop.delay).time}",
-                    color = colorOfDelayText(previousOnlineStop.delay).copy(alpha = a),
-                ) else if (onlineStop != null) Text(
-                    text = "${(stop.time + onlineStop.delay).time}",
-                    color = colorOfDelayText(onlineStop.delay).copy(alpha = a),
+                if (stop.arrival != null && arrivalDelay != null) Text(
+                    text = (stop.arrival + arrivalDelay).timeToStringSeconds(),
+                    color = colorOfDelayText(arrivalDelay).copy(alpha = a),
+                ) else if (departureDelay != null) Text(
+                    text = (stop.time + departureDelay).timeToStringSeconds(),
+                    color = colorOfDelayText(departureDelay).copy(alpha = a),
                 )
             }
 
@@ -195,12 +196,12 @@ fun Timetable(
 
             if (stop.arrival != null) {
                 Text(
-                    text = "${stop.time.time}",
+                    text = stop.time.timeToStringMinutes(),
                     color = defaultColor,
                 )
-                if (onlineStop != null) Text(
-                    text = "${stop.time.coerceAtLeast(stop.arrival + onlineStop.delay).time}",
-                    color = colorOfDelayText((stop.arrival + onlineStop.delay - stop.time).coerceAtLeast(0.minutes)).copy(alpha = a),
+                if (departureDelay != null) Text(
+                    text = (stop.time + departureDelay).timeToStringSeconds(),
+                    color = colorOfDelayText(departureDelay).copy(alpha = a),
                 )
             }
 

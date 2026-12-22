@@ -6,10 +6,6 @@ import cz.jaro.dpmcb.data.AppState
 import cz.jaro.dpmcb.data.OnlineModeManager
 import cz.jaro.dpmcb.data.OnlineRepository
 import cz.jaro.dpmcb.data.SpojeRepository
-import cz.jaro.dpmcb.data.types.LongLine
-import cz.jaro.dpmcb.data.types.Platform
-import cz.jaro.dpmcb.data.types.StopName
-import cz.jaro.dpmcb.data.types.Direction
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
 import cz.jaro.dpmcb.data.helperclasses.combine
@@ -29,6 +25,11 @@ import cz.jaro.dpmcb.data.helperclasses.truncatedToMinutes
 import cz.jaro.dpmcb.data.lineTraction
 import cz.jaro.dpmcb.data.realtions.StopType
 import cz.jaro.dpmcb.data.tuples.Quadruple
+import cz.jaro.dpmcb.data.types.Direction
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.Platform
+import cz.jaro.dpmcb.data.types.StopName
+import cz.jaro.dpmcb.data.vehicleNumber
 import cz.jaro.dpmcb.data.vehicleTraction
 import cz.jaro.dpmcb.ui.chooser.ChooserType
 import cz.jaro.dpmcb.ui.common.SimpleTime
@@ -57,7 +58,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atDate
 import kotlinx.datetime.minus
 import kotlinx.datetime.plus
-import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 import kotlin.collections.filterNot as remove
 
 class DeparturesViewModel(
@@ -128,16 +129,17 @@ class DeparturesViewModel(
                 }
         }.distinctUntilChanged()
 
-    private val list = combine(departuresWithOnline, date, repo.vehicleNumbersOnSequences) { departures, date, vehicles ->
+    // TODO: Maybe extend delays/vehicles to not running busses (future+past)
+    private val list = combine(departuresWithOnline, date) { departures, date ->
         departures
             .map { [stop, onlineConn] ->
                 val busStops = stop.busStops
                 val stopNames = busStops.map { it.name }
 
                 val thisStopIndex = busStops.indexOfFirst { it.stopIndexOnLine == stop.stopIndexOnLine }
-                val currentNextStop = onlineConn?.nextStop?.let { nextStop ->
+                val currentNextStop = onlineConn?.nextStopTime?.let { nextStopTime ->
                     busStops
-                        .findLast { it.time == nextStop }
+                        .findLast { it.time == nextStopTime }
                         ?.let { it.name to it.time.atDate(date) }
                 } ?: busStops
                     .takeIf { date == SystemClock.todayHere() }
@@ -150,7 +152,7 @@ class DeparturesViewModel(
 
                 val destination = repo.middleDestination(stop.line, stopNames, thisStopIndex)
                 val lineTraction = repo.lineTraction(stop.line, stop.vehicleType)
-                val registrationNumber = vehicles[date]?.get(stop.sequence)
+                val vehiclePlate = onlineConn?.vehicle
                 DepartureState(
                     destination = destination ?: stopNames.last(),
                     lineNumber = stop.line,
@@ -158,8 +160,8 @@ class DeparturesViewModel(
                     currentNextStop = currentNextStop,
                     busName = stop.busName,
                     lineTraction = lineTraction,
-                    vehicleTraction = registrationNumber?.let { repo.vehicleTraction(it) ?: lineTraction },
-                    delay = onlineConn?.delayMin?.toDouble()?.minutes,
+                    vehicleTraction = vehiclePlate?.let(repo::vehicleNumber)?.let { repo.vehicleTraction(it) ?: lineTraction },
+                    delay = onlineConn?.delay?.seconds,
                     runsVia = stopNames.slice((thisStopIndex + 1)..lastIndexOfThisStop),
                     platform = stop.platform,
                     isLastStop = thisStopIndex == busStops.lastIndex,

@@ -1,12 +1,13 @@
 package cz.jaro.dpmcb.ui.bus
 
+import cz.jaro.dpmcb.data.helperclasses.Traction
+import cz.jaro.dpmcb.data.jikord.OnlineConnStopDelay
+import cz.jaro.dpmcb.data.realtions.BusStop
 import cz.jaro.dpmcb.data.types.BusName
 import cz.jaro.dpmcb.data.types.RegistrationNumber
+import cz.jaro.dpmcb.data.types.RegistrationPlate
 import cz.jaro.dpmcb.data.types.SequenceCode
 import cz.jaro.dpmcb.data.types.ShortLine
-import cz.jaro.dpmcb.data.helperclasses.Traction
-import cz.jaro.dpmcb.data.jikord.OnlineConnStop
-import cz.jaro.dpmcb.data.realtions.BusStop
 import kotlinx.datetime.LocalDate
 import kotlin.time.Duration
 
@@ -43,20 +44,20 @@ sealed interface BusState {
         val lineHeight: Float,
         val shouldBeOnline: Boolean,
         override val date: LocalDate,
-        val vehicleNumber: RegistrationNumber? = null,
-        val vehicleName: String?,
-        val vehicleTraction: Traction?,
         val online: OnlineState? = null,
     ) : Exists
 
     data class OnlineState(
-        val onlineConnStops: List<OnlineConnStop>,
+        val stopDelays: List<OnlineConnStopDelay>,
+        val vehiclePlate: RegistrationPlate? = null,
+        val vehicleNumber: RegistrationNumber? = null,
+        val vehicleName: String?,
+        val vehicleTraction: Traction?,
         val running: RunningState? = null,
     )
 
     data class RunningState(
         val delay: Duration?,
-        val confirmedLowFloor: Boolean?,
         val nextStopIndex: Int?,
     )
 

@@ -1,8 +1,9 @@
 package cz.jaro.dpmcb.ui.sequence
 
-import cz.jaro.dpmcb.data.types.RegistrationNumber
-import cz.jaro.dpmcb.data.types.SequenceCode
 import cz.jaro.dpmcb.data.helperclasses.Traction
+import cz.jaro.dpmcb.data.types.RegistrationNumber
+import cz.jaro.dpmcb.data.types.RegistrationPlate
+import cz.jaro.dpmcb.data.types.SequenceCode
 import kotlinx.datetime.LocalDate
 import kotlin.time.Duration
 
@@ -30,6 +31,7 @@ sealed interface SequenceState {
         val height: Float,
         val traveledSegments: Int,
         val date: LocalDate,
+        val vehiclePlate: RegistrationPlate?,
         val vehicleNumber: RegistrationNumber?,
         val vehicleName: String?,
         val vehicleTraction: Traction?,
@@ -38,6 +40,5 @@ sealed interface SequenceState {
 
     data class OnlineState(
         val delay: Duration,
-        val confirmedLowFloor: Boolean?,
     )
 }

@@ -6,7 +6,6 @@ import cz.jaro.dpmcb.data.AppState.APP_URL
 import cz.jaro.dpmcb.data.OnlineModeManager
 import cz.jaro.dpmcb.data.OnlineRepository
 import cz.jaro.dpmcb.data.SpojeRepository
-import cz.jaro.dpmcb.data.types.toShortLine
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
 import cz.jaro.dpmcb.data.helperclasses.dayPeriod
@@ -18,11 +17,12 @@ import cz.jaro.dpmcb.data.helperclasses.nowHere
 import cz.jaro.dpmcb.data.helperclasses.plus
 import cz.jaro.dpmcb.data.helperclasses.stateInViewModel
 import cz.jaro.dpmcb.data.helperclasses.todayHere
-import cz.jaro.dpmcb.data.helperclasses.truncatedToSeconds
 import cz.jaro.dpmcb.data.helperclasses.validityString
 import cz.jaro.dpmcb.data.lineTraction
 import cz.jaro.dpmcb.data.seqName
+import cz.jaro.dpmcb.data.types.toShortLine
 import cz.jaro.dpmcb.data.vehicleName
+import cz.jaro.dpmcb.data.vehicleNumber
 import cz.jaro.dpmcb.data.vehicleTraction
 import cz.jaro.dpmcb.ui.common.TimetableEvent
 import cz.jaro.dpmcb.ui.common.toSimpleTime
@@ -34,7 +34,6 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -55,15 +54,15 @@ class BusViewModel(
 
     lateinit var navigator: Navigator
 
-    private val info: Flow<BusState> = combine(onlineModeManager.hasAccessToMap, repo.vehicleNumbersOnSequences) { online, vehicles ->
+    private val info: Flow<BusState> = onlineModeManager.hasAccessToMap.map { online ->
         val exists = repo.doesBusExist(busName)
-        if (!exists) return@combine BusState.DoesNotExist(busName)
+        if (!exists) return@map BusState.DoesNotExist(busName)
         val runsAt = repo.doesConnRunAt(busName)
         val validity = repo.lineValidity(busName, date)
         val serializedDate = localDateTypePair.second.serializeAsValue(date)
         if (!runsAt(date)) {
             val [timeCodes, fixedCodes] = repo.codes(busName, date)
-            return@combine BusState.DoesNotRun(
+            return@map BusState.DoesNotRun(
                 busName = busName,
                 date = date,
                 runsNextTimeAfterToday = List(365) { SystemClock.todayHere() + it.dayPeriod }.firstOrNull { runsAt(it) },
@@ -79,7 +78,6 @@ class BusViewModel(
         val bus = repo.busDetail(busName, date)
         val restriction = repo.hasRestriction(busName, date)
         val seq = bus.info.sequence
-        val vehicleNumber = vehicles[date]?.get(seq)
         val lineTraction = repo.lineTraction(bus.info.line, bus.info.vehicleType)
         BusState.OK(
             busName = busName,
@@ -116,9 +114,6 @@ class BusViewModel(
                     }
             },
             date = date,
-            vehicleNumber = vehicleNumber,
-            vehicleName = vehicleNumber?.let(repo::vehicleName),
-            vehicleTraction = vehicleNumber?.let { repo.vehicleTraction(it) ?: lineTraction },
         )
     }
 
@@ -162,14 +157,14 @@ class BusViewModel(
         }
     }
 
-    private val onlineState = (if (date == SystemClock.todayHere()) onlineRepo.bus(busName).map { [onlineConn, onlineTimetable] ->
+    private val onlineState = onlineRepo.bus(date, busName).map { [onlineConn, onlineDelays] ->
         OnlineBusState(
-            delay = onlineConn?.delayMin?.toDouble()?.minutes,
-            onlineTimetable = onlineTimetable,
-            confirmedLowFloor = onlineConn?.lowFloor,
-            nextStopTime = onlineConn?.nextStop
-        )
-    } else flowOf(OnlineBusState()))
+            delay = onlineConn?.delay?.seconds,
+            nextStopTime = onlineConn?.nextStopTime,
+            stopDelays = onlineDelays?.delays ?: listOf(),
+            vehiclePlate = onlineConn?.vehicle,
+        ).also(::println)
+    }
         .flowOn(Dispatchers.IO)
         .stateInViewModel(SharingStarted.WhileSubscribed(5_000), null)
 
@@ -179,8 +174,7 @@ class BusViewModel(
             info.stops.isEmpty() -> null
             date > SystemClock.todayHere() -> null
             date < SystemClock.todayHere() -> info.stops.lastIndex.coerceAtLeast(0)
-            state?.onlineTimetable?.nextStopIndex != null -> (state.onlineTimetable.nextStopIndex.coerceAtLeast(1) - 1)
-            state?.nextStopTime != null -> (info.stops.indexOfLast { it.time == state.nextStopTime }.coerceAtLeast(1) - 1)
+            state?.nextStopTime != null -> (info.stops.indexOfLast { it.time.time == state.nextStopTime }.coerceAtLeast(1) - 1)
             info.stops.last().time < now -> info.stops.lastIndex.coerceAtLeast(0)
             else -> info.stops.indexOfLast { it.time < now }.coerceAtLeast(0)
         }
@@ -197,9 +191,9 @@ class BusViewModel(
         val departureFromLastStop = info.stops.getOrElse(traveledSegments) { info.stops.last() }.time + delay
 
         val netStopScheduledArrival = info.stops.getOrNull(traveledSegments + 1)?.run { arrival ?: time }
-        val nextOnlineStop = state?.onlineTimetable?.stops?.getOrNull(traveledSegments + 1)
-        val arrivalToNextStop = if (nextOnlineStop != null && netStopScheduledArrival != null)
-            netStopScheduledArrival + nextOnlineStop.delay + delay.truncatedToSeconds()
+        val nextStopDelay = state?.stopDelays?.getOrNull(traveledSegments + 1)
+        val arrivalToNextStop = if (nextStopDelay != null && netStopScheduledArrival != null)
+            netStopScheduledArrival + nextStopDelay.arrival
         else netStopScheduledArrival?.plus(delay)
 
         val length = arrivalToNextStop?.minus(departureFromLastStop) ?: Duration.INFINITE
@@ -215,13 +209,15 @@ class BusViewModel(
             shouldBeOnline = onlineState != null && info.shouldBeOnline,
             lineHeight = lineHeight,
             traveledSegments = traveledSegments ?: 0,
-            online = if (onlineState?.onlineTimetable != null) BusState.OnlineState(
-                onlineConnStops = onlineState.onlineTimetable.stops,
+            online = if (!onlineState?.stopDelays.isNullOrEmpty()) BusState.OnlineState(
+                stopDelays = onlineState.stopDelays,
+                vehiclePlate = onlineState.vehiclePlate,
+                vehicleNumber = onlineState.vehiclePlate?.let(repo::vehicleNumber),
+                vehicleName = onlineState.vehiclePlate?.let(repo::vehicleNumber)?.let(repo::vehicleName),
+                vehicleTraction = onlineState.vehiclePlate?.let(repo::vehicleNumber)?.let { repo.vehicleTraction(it) ?: info.lineTraction },
                 running = if (onlineState.delay != null || onlineState.nextStopTime != null) BusState.RunningState(
                     delay = onlineState.delay,
-                    confirmedLowFloor = onlineState.confirmedLowFloor,
-                    nextStopIndex = (traveledSegments ?: 0) + 1
-                    //onlineState.onlineTimetable.nextStopIndex ?: state.stops.indexOfFirst { it.time == onlineState.nextStopTime },
+                    nextStopIndex = (traveledSegments ?: 0) + 1,
                 ) else null
             ) else null
         )

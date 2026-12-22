@@ -31,12 +31,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cz.jaro.dpmcb.data.AppState
-import cz.jaro.dpmcb.data.types.SequenceCode
-import cz.jaro.dpmcb.data.types.bus
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
 import cz.jaro.dpmcb.data.helperclasses.asString
 import cz.jaro.dpmcb.data.helperclasses.toCzechLocative
 import cz.jaro.dpmcb.data.helperclasses.todayHere
+import cz.jaro.dpmcb.data.types.SequenceCode
+import cz.jaro.dpmcb.data.types.bus
 import cz.jaro.dpmcb.data.viewModel
 import cz.jaro.dpmcb.ui.common.DateSelector
 import cz.jaro.dpmcb.ui.common.DelayBubble
@@ -114,6 +114,7 @@ fun SequenceScreen(
             }
         }
 
+        // TODO: Download vehicles from endpoint
         is SequenceState.OK -> Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier
@@ -129,11 +130,6 @@ fun SequenceScreen(
                         prefix = state.sequenceName.substring(0, i)
                     )
                     if (state.lineTraction != null) VehicleIcon(state.lineTraction, vehicleTraction = state.vehicleTraction)
-//                    if (state.online?.confirmedLowFloor != null) Wheelchair(
-//                        lowFloor = state.online.confirmedLowFloor,
-//                        confirmedLowFloor = state.online.confirmedLowFloor,
-//                        modifier = Modifier.padding(start = 8.dp),
-//                    )
                 }
 
                 DateSelector(
@@ -159,8 +155,7 @@ fun SequenceScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (state.online != null) DelayBubble(state.online.delay)
-                        if (state.vehicleNumber != null) Vehicle(state.vehicleNumber, state.vehicleName)
-                        else if (state.date <= SystemClock.todayHere() && state.runsToday) VehicleSearcher(onEvent)
+                        Vehicle(state.vehiclePlate, state.vehicleNumber, state.vehicleName)
                     }
                 }
 
@@ -197,11 +192,6 @@ fun SequenceScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Name("${bus.lineNumber}", suffix = "/${bus.busName.bus()}")
-//                                Wheelchair(
-//                                    lowFloor = bus.lowFloor,
-//                                    confirmedLowFloor = state.online?.confirmedLowFloor?.takeIf { bus.isRunning },
-//                                    Modifier.padding(start = 8.dp),
-//                                )
 
                                 Spacer(Modifier.weight(1F))
 
@@ -216,7 +206,7 @@ fun SequenceScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 if (state.online != null) DelayBubble(state.online.delay)
-                                Vehicle(state.vehicleNumber, state.vehicleName)
+                                Vehicle(state.vehiclePlate, state.vehicleNumber, state.vehicleName)
                             }
                         }
                     }
@@ -229,7 +219,7 @@ fun SequenceScreen(
                             Timetable(
                                 stops = bus.stops,
                                 onEvent = onEvent.fromTimetable,
-                                onlineConnStops = null,
+                                onlineConnStopDelays = null,
                                 nextStopIndex = null,
                                 showLine = bus.isRunning || (state.buses.none { it.isRunning } && bus.shouldBeRunning),
                                 traveledSegments = state.traveledSegments,

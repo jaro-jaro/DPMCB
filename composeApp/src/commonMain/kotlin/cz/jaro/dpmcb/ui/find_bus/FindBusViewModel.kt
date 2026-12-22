@@ -8,6 +8,9 @@ import com.fleeksoft.ksoup.network.parseGetRequest
 import cz.jaro.dpmcb.data.Logger
 import cz.jaro.dpmcb.data.OnlineRepository
 import cz.jaro.dpmcb.data.SpojeRepository
+import cz.jaro.dpmcb.data.helperclasses.launch
+import cz.jaro.dpmcb.data.helperclasses.mapState
+import cz.jaro.dpmcb.data.helperclasses.toLastDigits
 import cz.jaro.dpmcb.data.types.BusName
 import cz.jaro.dpmcb.data.types.LongLine
 import cz.jaro.dpmcb.data.types.RegistrationNumber
@@ -16,14 +19,6 @@ import cz.jaro.dpmcb.data.types.ShortLine
 import cz.jaro.dpmcb.data.types.div
 import cz.jaro.dpmcb.data.types.toRegNum
 import cz.jaro.dpmcb.data.types.toShortLine
-import cz.jaro.dpmcb.data.types.withPart
-import cz.jaro.dpmcb.data.types.withoutPart
-import cz.jaro.dpmcb.data.types.withoutType
-import cz.jaro.dpmcb.data.helperclasses.launch
-import cz.jaro.dpmcb.data.helperclasses.mapState
-import cz.jaro.dpmcb.data.helperclasses.toLastDigits
-import cz.jaro.dpmcb.data.pushVehicles
-import cz.jaro.dpmcb.data.seqName
 import cz.jaro.dpmcb.ui.main.Navigator
 import cz.jaro.dpmcb.ui.main.Route
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -69,12 +64,8 @@ class FindBusViewModel(
     private fun findSequenceByRegN(rn: RegistrationNumber) {
         launch {
             with(repo) {
-                val found = vehicleNumbersOnSequences.value[date]?.entries
-                    .orEmpty()
-                    .filter { it.value == rn }
-                    .map { [seq] ->
-                        seq to seq.seqName()
-                    }
+                // TODO: Fetch from the server
+                val found = emptyList<Pair<SequenceCode, String>>()
 
                 onFoundSequences(found, rn.toString(), SequenceSource.Vehicle)
             }
@@ -160,76 +151,6 @@ class FindBusViewModel(
                 date = e.date,
             )
         )
-
-        is FindBusEvent.DownloadVehicles -> {
-            launch {
-                val doc = getDoc("https://seznam-autobusu.cz/vypravenost/mhd-cb/vypis?datum=${date}") {
-                    e.onFail()
-                    return@launch
-                }
-                val otherPages = doc
-                    .body()
-                    .select("#snippet--table > div > div.visual-paginator-control > span.description")
-                    .first()
-                    ?.text()
-                    ?.substringAfterLast(' ')
-                    ?.toInt()
-                    ?.div(50)
-                    ?: return@launch
-
-                val otherDocs = List(otherPages) { i ->
-                    getDoc("https://seznam-autobusu.cz/vypravenost/mhd-cb/vypis?datum=${date}&strana=${i + 2}") {
-                        e.onFail()
-                        return@launch
-                    }
-                }
-                val data = (listOf(doc) + otherDocs).flatMap {
-                    it
-                        .body()
-                        .select("#snippet--table > div > table > tbody")
-                        .single()
-                        .children()
-                }
-                    .filter { !it.hasClass("table-header") }
-                    .map {
-                        Triple(
-                            it.getElementsByClass("car").single().text().toRegNum(),
-                            SequenceCode(
-                                "${
-                                    it.getElementsByClass("order-on-line").single().text()
-                                }/${
-                                    it.getElementsByClass("route").single().text()
-                                }"
-                            ),
-                            it.getElementsByClass("note").single().text(),
-                        )
-                    }
-
-                val todayRunning = repo.todayRunningSequences(date).await().keys
-
-                val downloaded = data.flatMap { [vehicle, sequence, note] ->
-                    val withPart = when {
-                        note.contains("noc") -> sequence.withPart(1)
-                        note.contains("ran") -> sequence.withPart(1)
-                        note.contains("odpo") -> sequence.withPart(2)
-                        else -> sequence
-                    }
-                    val foundSequences = todayRunning.find {
-                        it.withoutType() == withPart
-                    }?.let(::listOf)
-                        ?: if (data.count { it.second == sequence } == 1) todayRunning.filter {
-                            it.withoutType().withoutPart() == sequence
-                        } // Stejný bus na ranní i odpolední části
-                        else emptyList()
-
-                    foundSequences.map { it to vehicle }
-                }.toMap()
-                repo.pushVehicles(date, downloaded, reliable = false)
-                e.onSuccess()
-            }
-            @Suppress("UnusedExpression")
-            Unit
-        }
     }
 
     suspend inline fun getDoc(

@@ -307,7 +307,7 @@ private fun createDescription(
     val date = if ("/T/" in deeplink) "" else " (${state.date.day}. ${state.date.month.number}.)"
     val start = part?.let { state.stops[part.start] } ?: state.stops.first()
     val end = part?.let { state.stops[part.end] } ?: state.stops.last()
-    "Linka ${state.lineNumber}$date: ${start.name} (${start.time}) -> ${end.name} (${end.time})\n$deeplink"
+    "Linka ${state.lineNumber}$date: ${start.name} (${start.time.time}) -> ${end.name} (${end.time.time})\n$deeplink"
 } else deeplink
 
 suspend fun copy(clipboard: Clipboard, deeplink: String) {
