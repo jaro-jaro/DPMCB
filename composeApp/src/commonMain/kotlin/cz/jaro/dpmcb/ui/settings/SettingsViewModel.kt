@@ -9,9 +9,10 @@ import cz.jaro.dpmcb.data.helperclasses.combineStates
 import cz.jaro.dpmcb.data.helperclasses.popUpTo
 import cz.jaro.dpmcb.data.helperclasses.stateInViewModel
 import cz.jaro.dpmcb.data.lineTraction
-import cz.jaro.dpmcb.data.version
+import cz.jaro.dpmcb.data.versions
 import cz.jaro.dpmcb.ui.loading.AppUpdater
 import cz.jaro.dpmcb.ui.loading.LoadingViewModel
+import cz.jaro.dpmcb.ui.main.Navigator
 import cz.jaro.dpmcb.ui.main.SuperRoute
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.WhileSubscribed
@@ -25,6 +26,7 @@ class SettingsViewModel(
 ) : ViewModel() {
 
     lateinit var superNavigate: SuperNavigateFunction
+    lateinit var navigator: Navigator
 
     private val tables = suspend {
         repo.allTables.await().map {
@@ -50,7 +52,10 @@ class SettingsViewModel(
         SettingsState(
             settings = settings,
             version = BuildKonfig.versionName,
-            dataVersion = repo.version,
+            dataVersion = repo.versions.dataVersion,
+            sequencesVersion = repo.versions.sequencesVersion,
+            platformsVersion = repo.versions.platformsVersion,
+            schemaVersion = repo.versions.schemaVersion,
             dataMetaVersion = LoadingViewModel.META_DATA_VERSION,
             isOnline = isOnline,
             isDebug = debugManager.isDebug(),
@@ -62,7 +67,7 @@ class SettingsViewModel(
         is SettingsEvent.UpdateApp -> appUpdater.updateApp(e.loadingDialog)
 
         SettingsEvent.UpdateData -> {
-            superNavigate(SuperRoute.Loading(null, true), popUpTo<SuperRoute.Main>())
+            superNavigate(SuperRoute.Loading(null, forceUpdate = true), popUpTo<SuperRoute.Main>())
         }
 
         is SettingsEvent.EditSettings -> repo.changeSettings(e.edit)

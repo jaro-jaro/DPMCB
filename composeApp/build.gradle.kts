@@ -87,12 +87,6 @@ kotlin {
         jsMain.get().dependencies {
             implementation(libs.html.core)
 
-            // Multiplatform Settings
-
-            // Supabase
-            implementation(libs.supabase.postgrest)
-            implementation(libs.supabase.auth)
-
             // Sqldelight
             implementation(libs.sqldelight.web.worker.driver)
         }

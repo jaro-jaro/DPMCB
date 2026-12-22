@@ -1,7 +1,10 @@
 package cz.jaro.dpmcb.ui.main
 
+import cz.jaro.dpmcb.data.helperclasses.SystemClock
+import cz.jaro.dpmcb.data.helperclasses.todayHere
 import cz.jaro.dpmcb.data.types.BusName
 import cz.jaro.dpmcb.data.types.BusNumber
+import cz.jaro.dpmcb.data.types.Direction
 import cz.jaro.dpmcb.data.types.LongLine
 import cz.jaro.dpmcb.data.types.Platform
 import cz.jaro.dpmcb.data.types.SequenceCode
@@ -13,9 +16,6 @@ import cz.jaro.dpmcb.data.types.invalid
 import cz.jaro.dpmcb.data.types.line
 import cz.jaro.dpmcb.data.types.modifiers
 import cz.jaro.dpmcb.data.types.sequenceNumber
-import cz.jaro.dpmcb.data.types.Direction
-import cz.jaro.dpmcb.data.helperclasses.SystemClock
-import cz.jaro.dpmcb.data.helperclasses.todayHere
 import cz.jaro.dpmcb.ui.chooser.ChooserType
 import cz.jaro.dpmcb.ui.common.SimpleTime
 import cz.jaro.dpmcb.ui.now_running.NowRunningType
@@ -143,7 +143,8 @@ sealed interface SuperRoute {
     @SerialName("loading")
     data class Loading(
         val link: String?,
-        val update: Boolean? = null,
+        val allowUpdate: Boolean? = null,
+        val forceUpdate: Boolean? = null,
     ) : SuperRoute
 
     @Serializable

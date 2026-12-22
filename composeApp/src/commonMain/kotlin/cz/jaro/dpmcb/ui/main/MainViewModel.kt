@@ -108,7 +108,7 @@ class MainViewModel(
     ) = params.link?.let {
         val link = params.link.removePrefix("/#")
         if (link == "app-details") detailsOpener.openAppDetails()
-        if (link == "update") return@let superNavigate(SuperRoute.Loading(update = true, link = null), popUpTo<SuperRoute.Main>())
+        if (link == "update") return@let superNavigate(SuperRoute.Loading(allowUpdate = true, link = null), popUpTo<SuperRoute.Main>())
         viewModelScope.launch(Dispatchers.IO) {
             val url = encodeLink(link)
             while (navGraph() == null) Unit
@@ -143,7 +143,7 @@ class MainViewModel(
         MainEvent.ToggleDrawer -> updateDrawerState { !it }
         MainEvent.NavigateBack -> navigator.navigateUp()
         MainEvent.ToggleOnlineMode -> onlineModeManager.editOnlineMode(!isOnlineModeEnabled.value)
-        MainEvent.UpdateData -> superNavigate(SuperRoute.Loading(update = true, link = null), popUpTo<SuperRoute.Main>())
+        MainEvent.UpdateData -> superNavigate(SuperRoute.Loading(allowUpdate = true, link = null), popUpTo<SuperRoute.Main>())
         is MainEvent.UpdateApp -> appUpdater.updateApp(e.loadingDialog)
     }
 

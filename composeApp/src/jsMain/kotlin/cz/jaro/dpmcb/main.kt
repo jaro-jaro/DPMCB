@@ -1,6 +1,5 @@
 package cz.jaro.dpmcb
 
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.window.ComposeViewport
 import app.cash.sqldelight.db.SqlDriver
 import com.russhwolf.settings.ExperimentalSettingsApi
@@ -26,7 +25,6 @@ import io.github.z4kn4fein.semver.toVersion
 import kotlinx.browser.window
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.jetbrains.skiko.wasm.onWasmReady
-import org.koin.core.annotation.KoinInternalApi
 import org.koin.dsl.module
 
 @OptIn(ExperimentalSettingsApi::class)
@@ -51,7 +49,7 @@ val jsModule = module(false) {
     single<DetailsOpener> { DetailsOpener {} }
     single<DiagramManager> {
         object : DiagramManager {
-            override suspend fun downloadDiagram(path: String, progress: (Float) -> Unit) = Unit
+            override suspend fun downloadDiagram(progress: (Float) -> Unit): Unit = Unit
             override val imageData = null
             override fun checkDiagram() = true
         }

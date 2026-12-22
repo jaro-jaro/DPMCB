@@ -5,21 +5,6 @@ import com.russhwolf.settings.ObservableSettings
 import com.russhwolf.settings.coroutines.getBooleanOrNullStateFlow
 import com.russhwolf.settings.coroutines.getStringOrNullStateFlow
 import com.russhwolf.settings.set
-import cz.jaro.dpmcb.data.types.LongLine
-import cz.jaro.dpmcb.data.types.RegistrationNumber
-import cz.jaro.dpmcb.data.types.SequenceCode
-import cz.jaro.dpmcb.data.types.SequenceModifiers
-import cz.jaro.dpmcb.data.types.generic
-import cz.jaro.dpmcb.data.types.hasPart
-import cz.jaro.dpmcb.data.types.hasType
-import cz.jaro.dpmcb.data.types.line
-import cz.jaro.dpmcb.data.types.modifiers
-import cz.jaro.dpmcb.data.types.part
-import cz.jaro.dpmcb.data.types.sequenceNumber
-import cz.jaro.dpmcb.data.types.typeChar
-import cz.jaro.dpmcb.data.types.VehicleType
-import cz.jaro.dpmcb.data.types.withPart
-import cz.jaro.dpmcb.data.types.withoutType
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.MutateLambda
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
@@ -30,6 +15,21 @@ import cz.jaro.dpmcb.data.helperclasses.mapState
 import cz.jaro.dpmcb.data.helperclasses.toJson
 import cz.jaro.dpmcb.data.helperclasses.todayHere
 import cz.jaro.dpmcb.data.helperclasses.unaryPlus
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.RegistrationNumber
+import cz.jaro.dpmcb.data.types.SequenceCode
+import cz.jaro.dpmcb.data.types.SequenceModifiers
+import cz.jaro.dpmcb.data.types.VehicleType
+import cz.jaro.dpmcb.data.types.generic
+import cz.jaro.dpmcb.data.types.hasPart
+import cz.jaro.dpmcb.data.types.hasType
+import cz.jaro.dpmcb.data.types.line
+import cz.jaro.dpmcb.data.types.modifiers
+import cz.jaro.dpmcb.data.types.part
+import cz.jaro.dpmcb.data.types.sequenceNumber
+import cz.jaro.dpmcb.data.types.typeChar
+import cz.jaro.dpmcb.data.types.withPart
+import cz.jaro.dpmcb.data.types.withoutType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
@@ -110,7 +110,7 @@ suspend fun SpojeRepository.pushVehicles(date: LocalDate, vehicles: Map<Sequence
 suspend fun SpojeRepository.pushVehicle(date: LocalDate, sequence: SequenceCode, vehicle: RegistrationNumber, reliable: Boolean = true) =
     pushVehicles(date, mapOf(sequence to vehicle), reliable)
 
-val LocalSettingsDataSource.version get() = loadedData.value.version
+val LocalSettingsDataSource.versions get() = loadedData.value.versions
 val LocalSettingsDataSource.dividedSequencesWithMultipleBuses get() = loadedData.value.dividedSequencesWithMultipleBuses
 val LocalSettingsDataSource.linesTraction get() = loadedData.value.linesTraction
 val LocalSettingsDataSource.sequenceConnections get() = loadedData.value.sequenceConnections

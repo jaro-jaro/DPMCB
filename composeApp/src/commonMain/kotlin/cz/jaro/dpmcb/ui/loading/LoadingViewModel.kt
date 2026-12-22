@@ -5,32 +5,15 @@ package cz.jaro.dpmcb.ui.loading
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cz.jaro.dpmcb.BuildKonfig
-import cz.jaro.dpmcb.data.DividedSequencesWithMultipleBuses
+import cz.jaro.dpmcb.data.DataDownloadManager
+import cz.jaro.dpmcb.data.DataFile
 import cz.jaro.dpmcb.data.DownloadedData
-import cz.jaro.dpmcb.data.FileStorageManager
-import cz.jaro.dpmcb.data.LineTraction
 import cz.jaro.dpmcb.data.Logger
-import cz.jaro.dpmcb.data.SequenceConnections
-import cz.jaro.dpmcb.data.SequenceTypes
+import cz.jaro.dpmcb.data.PlatformsFile
+import cz.jaro.dpmcb.data.SequencesFile
 import cz.jaro.dpmcb.data.SpojeRepository
-import cz.jaro.dpmcb.data.types.BusName
-import cz.jaro.dpmcb.data.types.LineStopNumber
-import cz.jaro.dpmcb.data.types.LongLine
-import cz.jaro.dpmcb.data.types.Platform
-import cz.jaro.dpmcb.data.types.SequenceCode
-import cz.jaro.dpmcb.data.types.SequenceGroup
-import cz.jaro.dpmcb.data.types.Table
-import cz.jaro.dpmcb.data.types.bus
-import cz.jaro.dpmcb.data.types.div
-import cz.jaro.dpmcb.data.types.invalid
-import cz.jaro.dpmcb.data.types.line
-import cz.jaro.dpmcb.data.types.number
-import cz.jaro.dpmcb.data.types.toLongLine
-import cz.jaro.dpmcb.data.types.toShortLine
-import cz.jaro.dpmcb.data.types.Direction
-import cz.jaro.dpmcb.data.types.TimeCodeType
-import cz.jaro.dpmcb.data.types.TimeCodeType.Companion.runs
-import cz.jaro.dpmcb.data.types.toDirection
+import cz.jaro.dpmcb.data.Versions
+import cz.jaro.dpmcb.data.any
 import cz.jaro.dpmcb.data.generated.Conn
 import cz.jaro.dpmcb.data.generated.ConnStop
 import cz.jaro.dpmcb.data.generated.Line
@@ -38,13 +21,10 @@ import cz.jaro.dpmcb.data.generated.SeqGroup
 import cz.jaro.dpmcb.data.generated.SeqOfConn
 import cz.jaro.dpmcb.data.generated.Stop
 import cz.jaro.dpmcb.data.generated.TimeCode
-import cz.jaro.dpmcb.data.getText
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.SuperNavigateFunction
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
-import cz.jaro.dpmcb.data.helperclasses.async
 import cz.jaro.dpmcb.data.helperclasses.backgroundInfo
-import cz.jaro.dpmcb.data.helperclasses.fromJson
 import cz.jaro.dpmcb.data.helperclasses.noCode
 import cz.jaro.dpmcb.data.helperclasses.popUpTo
 import cz.jaro.dpmcb.data.helperclasses.toDateWeirdly
@@ -52,20 +32,29 @@ import cz.jaro.dpmcb.data.helperclasses.toTimeWeirdly
 import cz.jaro.dpmcb.data.helperclasses.todayHere
 import cz.jaro.dpmcb.data.tuples.Quadruple
 import cz.jaro.dpmcb.data.tuples.Quintuple
-import cz.jaro.dpmcb.data.version
+import cz.jaro.dpmcb.data.types.BusName
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.SequenceCode
+import cz.jaro.dpmcb.data.types.SequenceGroup
+import cz.jaro.dpmcb.data.types.Table
+import cz.jaro.dpmcb.data.types.TimeCodeType
+import cz.jaro.dpmcb.data.types.TimeCodeType.Companion.runs
+import cz.jaro.dpmcb.data.types.bus
+import cz.jaro.dpmcb.data.types.div
+import cz.jaro.dpmcb.data.types.invalid
+import cz.jaro.dpmcb.data.types.line
+import cz.jaro.dpmcb.data.types.number
+import cz.jaro.dpmcb.data.types.toDirection
+import cz.jaro.dpmcb.data.types.toLongLine
+import cz.jaro.dpmcb.data.types.toShortLine
+import cz.jaro.dpmcb.data.versions
 import cz.jaro.dpmcb.data.work
+import cz.jaro.dpmcb.data.zipAny
 import cz.jaro.dpmcb.ui.main.SuperRoute
 import cz.jaro.dpmcb.ui.map.DiagramManager
 import cz.jaro.dpmcb.ui.map.supportsLineDiagram
-import dev.gitlive.firebase.Firebase
-import dev.gitlive.firebase.FirebaseApp
-import dev.gitlive.firebase.remoteconfig.remoteConfig
 import io.github.z4kn4fein.semver.Version
 import io.github.z4kn4fein.semver.toVersion
-import io.ktor.client.HttpClient
-import io.ktor.client.call.body
-import io.ktor.client.request.get
-import io.ktor.http.takeFrom
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -76,12 +65,8 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.datetime.LocalDate
-import kotlinx.serialization.SerialName
-import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlin.math.roundToInt
-import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
 @DslMarker
@@ -90,12 +75,12 @@ private annotation class TimetableProcessing
 class LoadingViewModel(
     private val repo: SpojeRepository,
     private val diagramManager: DiagramManager,
-    firebase: FirebaseApp,
     private val params: Parameters,
 ) : ViewModel(), Logger by repo {
 
     data class Parameters(
-        val update: Boolean,
+        val allowUpdate: Boolean,
+        val forceUpdate: Boolean,
         val link: String?,
         val reset: suspend () -> Unit,
     )
@@ -117,38 +102,14 @@ class LoadingViewModel(
 
     val settings = repo.settings
 
-    @Serializable
-    data class GroupValidity(
-        val validFrom: LocalDate,
-        val validTo: LocalDate,
-    )
-
-    @Serializable
-    data class Group(
-        val validity: GroupValidity,
-        val dividedSequencesWithMultipleBuses: DividedSequencesWithMultipleBuses = emptyList(),
-        val lineTraction: LineTraction = emptyMap(),
-        val sequenceConnections: SequenceConnections = emptyList(),
-        val sequenceTypes: SequenceTypes = emptyMap(),
-        val label: String = "",
-        val sequences: Map<SequenceCode, List<BusName>>,
-    )
-
-    @Serializable
-    data class SequencesFile(
-        @SerialName($$"$schema")
-        val schema: String = "",
-        val dividedSequencesWithMultipleBuses: DividedSequencesWithMultipleBuses = emptyList(),
-        val lineTraction: LineTraction = emptyMap(),
-        val sequenceConnections: SequenceConnections = emptyList(),
-        val sequenceTypes: SequenceTypes = emptyMap(),
-        val groups: Map<SequenceGroup, Group>,
-    )
+    private val manager = DataDownloadManager()
 
     init {
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val _ = params.update || repo.version == -1
+                val _ = params.allowUpdate
+                val _ = params.forceUpdate
+                val _ = repo.versions
             } catch (e: Exception) {
                 recordException(e)
                 e.printStackTrace()
@@ -156,8 +117,8 @@ class LoadingViewModel(
                 return@launch
             }
 
-            if (params.update || repo.needsToDownloadData && repo.version == -1) {
-                downloadNewData(this)
+            if (params.forceUpdate || params.allowUpdate || repo.needsToDownloadData && repo.versions.any { it == -1 }) {
+                downloadNewData(this, params.forceUpdate)
                 return@launch
             }
 
@@ -208,25 +169,20 @@ class LoadingViewModel(
     fun onEvent(e: LoadingEvent) = viewModelScope.launch {
         when (e) {
             LoadingEvent.DownloadDataIfError -> withContext(Dispatchers.Main) {
-                goTo.value = SuperRoute.Loading(link = params.link, update = true)
+                goTo.value = SuperRoute.Loading(link = params.link, forceUpdate = true)
                 tryNavigate()
             }
         }
     }
 
-    private val client = HttpClient()
-    private val versionProxy = "https://ygbqqztfvcnqxxbqvxwb.supabase.co/functions/v1/version"
-
     private suspend fun isDataUpdateNeeded(): Boolean {
-        val localVersion = repo.version
+        val localVersions = repo.versions
 
-        val onlineVersion = async {
-            withTimeoutOrNull(3.seconds) {
-                client.get(versionProxy).body()
-            } ?: -2
-        }
+        val onlineVersions = withTimeoutOrNull(3.seconds) {
+            manager.getVersions()
+        } ?: Versions(-2, -2, -2, -2)
 
-        return localVersion < onlineVersion.await()
+        return localVersions.zipAny(onlineVersions) { v1, v2 -> v1 < v2 }
     }
 
     private suspend fun appVersionToUpdate(): Version? {
@@ -245,17 +201,16 @@ class LoadingViewModel(
         return null
     }
 
-    private suspend fun downloadText(path: String) = FileStorageManager().use { manager ->
-        manager.getText(path) { progress ->
-            state.update {
-                require(it is LoadingState.Loading)
-                it.copy(progress = progress)
-            }
+    private val downloadProgress = { progress: Float? ->
+        state.update {
+            require(it is LoadingState.Loading)
+            it.copy(progress = progress)
         }
     }
 
     private suspend fun downloadNewData(
         scope: CoroutineScope,
+        force: Boolean,
     ) {
 
         if (!repo.isOnline()) {
@@ -263,130 +218,170 @@ class LoadingViewModel(
             return
         }
 
-        val m = when {
-            supportsLineDiagram() -> "6"
-            else -> "5"
-        }
+        var step = 0
 
         state.value = LoadingState.Loading(
-            infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nAnalyzování nové verze (0/$m)"
+            infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nAnalyzování nové verze (${step++}/?)"
         )
 
-        val newVersion = client.get {
-            url.takeFrom(versionProxy)
-        }.body<Int>()
+        val currentVersions = repo.versions
+        val newVersions = manager.getVersions()
+        val willUpdateData = force || currentVersions.dataVersion < newVersions.dataVersion
+        val willUpdateSchema = force || supportsLineDiagram() && currentVersions.schemaVersion < newVersions.schemaVersion
+        val willUpdateSequences = force || currentVersions.sequencesVersion < newVersions.sequencesVersion
+        val willUpdatePlatforms = force || currentVersions.platformsVersion < newVersions.platformsVersion
+        println("currentVersions" to currentVersions)
+        println("newVersions" to newVersions)
+        println("willUpdateData" to willUpdateData)
+        println("willUpdateSchema" to willUpdateSchema)
+        println("willUpdateSequences" to willUpdateSequences)
+        println("willUpdatePlatforms" to willUpdatePlatforms)
 
-        val connStops: MutableList<ConnStop> = mutableListOf()
-        val stops: MutableList<Stop> = mutableListOf()
-        val timeCodes: MutableList<TimeCode> = mutableListOf()
-        val lines: MutableList<Line> = mutableListOf()
-        val conns: MutableList<Conn> = mutableListOf()
-        val seqOfConns: MutableList<SeqOfConn> = mutableListOf()
-        val seqGroups: MutableList<SeqGroup> = mutableListOf()
-        var loadedData = DownloadedData(version = newVersion).work()
+        val steps = 2 + listOf(
+            willUpdateData,
+            willUpdateSchema,
+            willUpdateSequences,
+            willUpdatePlatforms,
+        ).count()
+
+        val connStops: MutableList<ConnStop> = repo.connStops().toMutableList()
+        val stops: MutableList<Stop> = repo.stops().toMutableList()
+        val timeCodes: MutableList<TimeCode> = repo.timeCodes().toMutableList()
+        val lines: MutableList<Line> = repo.lines().toMutableList()
+        val conns: MutableList<Conn> = repo.conns().toMutableList()
+        val seqOfConns: MutableList<SeqOfConn> = repo.seqOfConns().toMutableList()
+        val seqGroups: MutableList<SeqGroup> = repo.seqGroups().toMutableList()
+        var loadedData = DownloadedData(versions = currentVersions).work()
 
         state.value = LoadingState.Loading(
-            infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nOdstraňování starých dat (1/$m)"
+            infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nOdstraňování starých dat (${step++}/$steps)"
         )
 
         repo.dropAllTables()
         repo.createTables()
 
-        state.value = LoadingState.Loading(
-            infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nStahování dat (2/$m)",
-            progress = null,
-        )
+        if (willUpdateSequences) {
+            seqOfConns.clear()
+            seqGroups.clear()
 
-        val sequencesPath = "kurzy4.json"
-        val platformsPath = "stanoviste.json"
-        val diagramPath = "schema.svg"
-        val dataPath = "data${META_DATA_VERSION}/data${newVersion}.json"
-
-        val json = downloadText(dataPath)
-
-        state.value = LoadingState.Loading(
-            infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nStahování kurzů (3/$m)",
-            progress = null,
-        )
-
-        val json2 = downloadText(sequencesPath)
-
-        val sequences = json2.fromJson<SequencesFile>()
-
-        sequences.extractSequences()
-            .let { [groups, sequences] ->
-                seqGroups += groups
-                seqOfConns += sequences
-            }
-
-        seqGroups += SeqGroup(
-            seqGroup = SequenceGroup.invalid,
-            validFrom = noCode,
-            validTo = noCode,
-        )
-
-        loadedData = loadedData.copy(
-            dividedSequencesWithMultipleBuses = sequences.dividedSequencesWithMultipleBuses,
-            linesTraction = sequences.lineTraction,
-            sequenceConnections = sequences.sequenceConnections,
-            sequenceTypes = sequences.sequenceTypes,
-        )
-
-        resetRemoteConfig()
-
-        state.value = LoadingState.Loading(
-            infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nStahování stanovišť (4/$m)",
-            progress = null,
-        )
-
-        val json3 = downloadText(platformsPath)
-        val platforms =
-            json3.fromJson<Map<LongLine, Map<Direction, Map<LineStopNumber, Platform>>>>()
-
-        state.value = LoadingState.Loading(
-            infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nZpracovávání dat (5/$m)",
-            progress = null,
-        )
-
-        val data: Map<Table, Map<TableType, List<List<String>>>> = Json.decodeFromString(json)
-
-        data.extractData(
-            connsWithSequence = seqOfConns.map { it.line / it.connNumber }.distinct(),
-            platforms = platforms,
-            scope = scope,
-            addConnToSequence = {
-                seqOfConns += SeqOfConn(
-                    line = it.line,
-                    connNumber = it.connNumber,
-                    sequence = SequenceCode.invalid,
-                    orderInSequence = 0,
-                    seqGroup = SequenceGroup.invalid,
-                )
-            },
-        ).forEach { [connStopsOfTable, timeCodesOfTable, stopsOfTable, linesOfTable, connsOfTable] ->
-            connStops += connStopsOfTable
-            timeCodes += timeCodesOfTable
-            stops += stopsOfTable
-            lines += linesOfTable
-            conns += connsOfTable
-        }
-
-        if (supportsLineDiagram()) {
             state.value = LoadingState.Loading(
-                infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nStahování schématu MHD (6/6)",
+                infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nStahování kurzů (${step++}/$steps)",
                 progress = null,
             )
 
-            diagramManager.downloadDiagram(diagramPath) { progress ->
+            val (version, sequences) = manager.getSequences(downloadProgress)
+
+            sequences.extractSequences()
+                .let { [groups, sequences] ->
+                    seqGroups += groups
+                    seqOfConns += sequences
+                }
+
+            seqGroups += SeqGroup(
+                seqGroup = SequenceGroup.invalid,
+                validFrom = noCode,
+                validTo = noCode,
+            )
+
+            loadedData = loadedData.copy(
+                dividedSequencesWithMultipleBuses = sequences.dividedSequencesWithMultipleBuses,
+                linesTraction = sequences.lineTraction,
+                sequenceConnections = sequences.sequenceConnections,
+                sequenceTypes = sequences.sequenceTypes,
+                versions = loadedData.versions.copy(
+                    sequencesVersion = version,
+                ),
+            )
+        }
+
+        repo.refreshSettings()
+
+        if (willUpdatePlatforms) {
+            state.value = LoadingState.Loading(
+                infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nStahování stanovišť (${step++}/$steps)",
+                progress = null,
+            )
+
+            val (version, platforms) = manager.getPlatforms(downloadProgress)
+
+            loadedData = loadedData.copy(
+                rawPlatforms = platforms,
+                versions = loadedData.versions.copy(
+                    platformsVersion = version,
+                ),
+            )
+        }
+
+        if (willUpdateData) {
+            connStops.clear()
+            stops.clear()
+            timeCodes.clear()
+            lines.clear()
+            conns.clear()
+
+            state.value = LoadingState.Loading(
+                infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nStahování dat (${step++}/$steps)",
+                progress = null,
+            )
+
+            val (version, data) = manager.getData(downloadProgress)
+
+            state.value = LoadingState.Loading(
+                infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nZpracovávání dat (${step++}/$steps)",
+                progress = null,
+            )
+
+            data.extractData(
+                connsWithSequence = seqOfConns.map { it.line / it.connNumber }.distinct(),
+                platforms = loadedData.rawPlatforms,
+                scope = scope,
+                addConnToSequence = {
+                    seqOfConns += SeqOfConn(
+                        line = it.line,
+                        connNumber = it.connNumber,
+                        sequence = SequenceCode.invalid,
+                        orderInSequence = 0,
+                        seqGroup = SequenceGroup.invalid,
+                    )
+                },
+            ).forEach { [connStopsOfTable, timeCodesOfTable, stopsOfTable, linesOfTable, connsOfTable] ->
+                connStops += connStopsOfTable
+                timeCodes += timeCodesOfTable
+                stops += stopsOfTable
+                lines += linesOfTable
+                conns += connsOfTable
+            }
+
+            loadedData = loadedData.copy(
+                versions = loadedData.versions.copy(
+                    dataVersion = version,
+                ),
+            )
+        }
+
+
+        if (willUpdateSchema) {
+            state.value = LoadingState.Loading(
+                infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nStahování schématu MHD (${step++}/$steps)",
+                progress = null,
+            )
+
+            diagramManager.downloadDiagram { progress ->
                 state.update {
                     require(it is LoadingState.Loading)
                     it.copy(progress = progress)
                 }
             }
+
+            loadedData = loadedData.copy(
+                versions = loadedData.versions.copy(
+                    schemaVersion = newVersions.schemaVersion,
+                ),
+            )
         }
 
         state.value = LoadingState.Loading(
-            infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nUkládání",
+            infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nUkládání ($step/$steps)",
         )
 
         println(conns)
@@ -415,16 +410,6 @@ class LoadingViewModel(
         state.update {
             (it as LoadingState.Loading).copy(progress = null)
         }
-//        repo.write(
-//            connStops = emptyList(),
-//            stops = listOf(Stop(Table(LongLine(325009), 0), 0, LongLine(325009), "Suché Vrbné", "X")),
-//            timeCodes = emptyList(),
-//            lines = listOf(Line(Table(LongLine(325009), 0), LongLine(325009), "", VehicleType.TROLEJBUS, LineType.MESTSKA, false, LocalDate(2025, 1, 1), LocalDate(2025, 12, 31), ShortLine(9))),
-//            conns = emptyList(),
-//            seqOfConns = emptyList(),
-//            seqGroups = emptyList(),
-//            data = loadedData,
-//        )
 
         withContext(Dispatchers.Main) {
             params.reset()
@@ -441,26 +426,16 @@ class LoadingViewModel(
 
         return
     }
-
-    private val remoteConfig = Firebase.remoteConfig(firebase)
-
-    private suspend fun resetRemoteConfig() {
-        remoteConfig.reset()
-        remoteConfig.settings {
-            minimumFetchInterval = 1.hours
-        }
-        remoteConfig.fetchAndActivate()
-    }
 }
 
 @TimetableProcessing
-private suspend fun Map<Table, Map<TableType, List<List<String>>>>.extractData(
+private suspend fun DataFile.extractData(
     connsWithSequence: List<BusName>,
-    platforms: Map<LongLine, Map<Direction, Map<LineStopNumber, Platform>>>,
+    platforms: PlatformsFile,
     scope: CoroutineScope,
     addConnToSequence: (conn: Conn) -> Unit,
 ): List<Quintuple<List<ConnStop>, List<TimeCode>, List<Stop>, List<Line>, List<Conn>>> {
-    val data = mapKeys { (key) ->
+    val data: DataFile = mapKeys { (key) ->
         Table(LongLine(key.value.substringBefore('-').toInt() + 325_000), key.number()) // TODO: Nezávislost dat na předčíslí linky
     }
 
@@ -624,7 +599,7 @@ private suspend fun Map<Table, Map<TableType, List<List<String>>>>.extractData(
 }
 
 @TimetableProcessing
-private fun LoadingViewModel.SequencesFile.extractSequences(): Pair<List<SeqGroup>, List<SeqOfConn>> =
+private fun SequencesFile.extractSequences(): Pair<List<SeqGroup>, List<SeqOfConn>> =
     groups.map { [seqGroup, groupData] ->
         SeqGroup(
             seqGroup = seqGroup,

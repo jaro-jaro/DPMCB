@@ -28,18 +28,15 @@ fun SuperMainContent(
         NavHost(
             navController = navController,
             startDestination = SuperRoute.Loading(link = link),
-//            startDestination = SuperRoute.Main(link = link),
         ) {
             composable<SuperRoute.Main>(
                 typeMap = mapOf(
                     serializationTypePair<Version?>()
                 )
             ) {
-//                Text("Ahojda")
-                Main(navController, it.toRoute())
+                Main(navController, it.toRoute(), reset)
             }
             composable<SuperRoute.Loading> {
-//                Text("Ahoooooj")
                 Loading(navController, it.toRoute(), reset)
             }
         }

@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 
 interface DiagramManager {
     suspend fun downloadDiagram(
-        path: String,
         progress: (Float) -> Unit,
     )
 

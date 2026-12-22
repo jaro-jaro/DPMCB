@@ -58,7 +58,8 @@ fun Loading(
     reset: suspend () -> Unit,
     viewModel: LoadingViewModel = viewModel<LoadingViewModel>(
         LoadingViewModel.Parameters(
-            update = args.update == true,
+            allowUpdate = args.allowUpdate == true,
+            forceUpdate = args.forceUpdate == true,
             link = args.link,
             reset = reset,
         )

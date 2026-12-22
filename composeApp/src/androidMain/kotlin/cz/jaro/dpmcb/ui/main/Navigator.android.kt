@@ -8,6 +8,7 @@ import cz.jaro.dpmcb.data.Logger
 context(logger: Logger)
 actual fun Navigator(
     navController: NavController,
+    reset: suspend () -> Unit,
 ) = object : Navigator {
     override fun navigate(route: Route, replaceCurrentRoute: Boolean) {
         navController.navigate(route) {
@@ -38,6 +39,10 @@ actual fun Navigator(
 
     override fun getNavDestination(): NavDestination? {
         return navController.currentDestination
+    }
+
+    override suspend fun reset() {
+        reset()
     }
 }
 

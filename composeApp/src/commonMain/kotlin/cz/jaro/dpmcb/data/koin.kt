@@ -44,7 +44,7 @@ val commonModule = module(true) {
     factory { ChooserViewModel(get(), it.get()) }
     factory { DeparturesViewModel(get(), get(), get(), it.get()) }
     factory { FindBusViewModel(get(), get(), it.get()) }
-    factory { LoadingViewModel(get(), get(), get(), it.get()) }
+    factory { LoadingViewModel(get(), get(), it.get()) }
     factory { MainViewModel(get(), get(), get(), get(), get(), get(), it.get()) }
     factory { NowRunningViewModel(get(), get(), get(), it.get()) }
     factory { SequenceViewModel(get(), get(), it.get()) }

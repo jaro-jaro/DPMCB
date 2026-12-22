@@ -89,10 +89,6 @@ import androidx.window.core.layout.WindowSizeClass
 import cz.jaro.dpmcb.BuildKonfig
 import cz.jaro.dpmcb.data.AppState
 import cz.jaro.dpmcb.data.Logger
-import cz.jaro.dpmcb.data.types.BusNumber
-import cz.jaro.dpmcb.data.types.LongLine
-import cz.jaro.dpmcb.data.types.SequenceCode
-import cz.jaro.dpmcb.data.types.Direction
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
 import cz.jaro.dpmcb.data.helperclasses.atLeastDigits
@@ -101,6 +97,10 @@ import cz.jaro.dpmcb.data.helperclasses.superNavigateFunction
 import cz.jaro.dpmcb.data.helperclasses.timeFlow
 import cz.jaro.dpmcb.data.helperclasses.todayHere
 import cz.jaro.dpmcb.data.helperclasses.two
+import cz.jaro.dpmcb.data.types.BusNumber
+import cz.jaro.dpmcb.data.types.Direction
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.SequenceCode
 import cz.jaro.dpmcb.data.viewModel
 import cz.jaro.dpmcb.data.work
 import cz.jaro.dpmcb.ui.bus.Bus
@@ -212,6 +212,7 @@ context(logger: Logger)
 fun Main(
     superNavController: NavHostController,
     args: SuperRoute.Main,
+    reset: suspend () -> Unit,
     navController: NavHostController = rememberNavController(),
     viewModel: MainViewModel = viewModel(
         MainViewModel.Parameters(
@@ -241,7 +242,7 @@ fun Main(
     }
 
     val scope = rememberCoroutineScope()
-    val navigator = rememberNavigator(navController)
+    val navigator = rememberNavigator(navController, reset)
 
     LaunchedEffect(Unit) {
         viewModel.navigator = navigator.work()

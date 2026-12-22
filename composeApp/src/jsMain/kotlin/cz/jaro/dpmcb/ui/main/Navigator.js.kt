@@ -11,6 +11,7 @@ import org.w3c.dom.url.URL
 context(logger: Logger)
 actual fun Navigator(
     navController: NavController,
+    reset: suspend () -> Unit,
 ): Navigator {
     window.onpopstate = {
         navController.navigate(window.location.hash.removePrefix("#").ifBlank { Route.INITIAL_ROUTE }.work("BBBBBBBBBB"))
@@ -48,6 +49,10 @@ actual fun Navigator(
 
         override fun getNavDestination(): NavDestination? {
             return navController.currentDestination
+        }
+
+        override suspend fun reset() {
+            reset()
         }
     }
 }

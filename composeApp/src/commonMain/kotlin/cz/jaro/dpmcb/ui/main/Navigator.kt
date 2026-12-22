@@ -10,11 +10,17 @@ import cz.jaro.dpmcb.data.helperclasses.toJson
 
 @Composable
 context(logger: Logger)
-fun rememberNavigator(navController: NavController) = remember(navController) { Navigator(navController) }
+fun rememberNavigator(
+    navController: NavController,
+    reset: suspend () -> Unit,
+) = remember(navController, reset) {
+    Navigator(navController, reset)
+}
 
 context(logger: Logger)
 expect fun Navigator(
     navController: NavController,
+    reset: suspend () -> Unit,
 ): Navigator
 
 interface Navigator {
@@ -24,6 +30,8 @@ interface Navigator {
     fun clearResult()
     fun navigateUp()
     fun getNavDestination(): NavDestination?
+
+    suspend fun reset()
 }
 
 @Suppress("EXTENSION_SHADOWED_BY_MEMBER")

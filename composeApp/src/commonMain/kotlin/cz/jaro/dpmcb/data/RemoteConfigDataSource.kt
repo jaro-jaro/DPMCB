@@ -1,9 +1,9 @@
 package cz.jaro.dpmcb.data
 
-import cz.jaro.dpmcb.data.types.RegistrationNumber
-import cz.jaro.dpmcb.data.types.RegistrationPlate
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.Traction
+import cz.jaro.dpmcb.data.types.RegistrationNumber
+import cz.jaro.dpmcb.data.types.RegistrationPlate
 import dev.gitlive.firebase.Firebase
 import dev.gitlive.firebase.FirebaseApp
 import dev.gitlive.firebase.remoteconfig.FirebaseRemoteConfigException
@@ -31,6 +31,8 @@ interface GlobalSettingsDataSource {
     val vehiclesTraction: StateFlow<Map<Traction, List<ClosedRange<RegistrationNumber>>>?>
     val vehicleNames: StateFlow<Map<RegistrationNumber, String>?>
     val vehicleNumbers: StateFlow<Map<RegistrationPlate, RegistrationNumber>?>
+
+    suspend fun refreshSettings()
 }
 
 class RemoteConfigDataSource(
@@ -83,6 +85,14 @@ class RemoteConfigDataSource(
             decoder.decodeString().split("..").map(String::toInt).map(::RegistrationNumber).let { it[0]..it[1] }
 
         override fun serialize(encoder: Encoder, value: ClosedRange<RegistrationNumber>) = encoder.encodeString(value.toString())
+    }
+
+    override suspend fun refreshSettings() {
+        remoteConfig.reset()
+        remoteConfig.settings {
+            minimumFetchInterval = 1.hours
+        }
+        remoteConfig.fetchAndActivate()
     }
 }
 

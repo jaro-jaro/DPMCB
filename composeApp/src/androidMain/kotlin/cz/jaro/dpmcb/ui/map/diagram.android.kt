@@ -12,7 +12,7 @@ import coil.ImageLoader
 import coil.decode.SvgDecoder
 import coil.request.ImageRequest
 import coil.size.Dimension
-import cz.jaro.dpmcb.data.FileStorageManager
+import cz.jaro.dpmcb.data.DataDownloadManager
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.utils.io.jvm.javaio.toInputStream
 import me.saket.telephoto.zoomable.ZoomSpec
@@ -23,14 +23,13 @@ import java.io.File
 
 class AndroidDiagramManager(ctx: Context) : DiagramManager {
 
-    val diagramFile = File(ctx.filesDir, "schema.pdf")
+    val diagramFile = File(ctx.filesDir, "schema.svg")
 
     override suspend fun downloadDiagram(
-        path: String,
         progress: (Float) -> Unit,
-    ): Unit = FileStorageManager().use { manager ->
+    ): Unit = DataDownloadManager().use { manager ->
         manager
-            .getObject(path) { progress(it ?: 0F) }
+            .getSchema { progress(it ?: 0F) }
             .bodyAsChannel().toInputStream().use { input ->
                 diagramFile.outputStream().use { output ->
                     input.copyTo(output)
