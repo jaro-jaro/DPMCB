@@ -272,8 +272,7 @@ LIMIT 1;
 
 seqGroupsPerSequence:
 SELECT DISTINCT SeqGroup.*, SeqOfConn.`sequence` FROM SeqGroup
-JOIN SeqOfConn ON SeqOfConn.seqGroup = SeqGroup.seqGroup
-GROUP BY SeqOfConn.`sequence`;
+JOIN SeqOfConn ON SeqOfConn.seqGroup = SeqGroup.seqGroup;
 
 allLineNumbers:
 SELECT DISTINCT number FROM Line;
