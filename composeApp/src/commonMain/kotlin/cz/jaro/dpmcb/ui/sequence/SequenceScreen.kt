@@ -114,7 +114,6 @@ fun SequenceScreen(
             }
         }
 
-        // TODO: Download vehicles from endpoint
         is SequenceState.OK -> Column(Modifier.fillMaxSize()) {
             Row(
                 Modifier
@@ -219,7 +218,7 @@ fun SequenceScreen(
                             Timetable(
                                 stops = bus.stops,
                                 onEvent = onEvent.fromTimetable,
-                                onlineConnStopDelays = null,
+                                onlineConnStopDelays = bus.stopDelays,
                                 nextStopIndex = null,
                                 showLine = bus.isRunning || (state.buses.none { it.isRunning } && bus.shouldBeRunning),
                                 traveledSegments = state.traveledSegments,

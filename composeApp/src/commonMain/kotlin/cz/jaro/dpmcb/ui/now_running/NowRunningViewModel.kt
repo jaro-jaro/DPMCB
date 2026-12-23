@@ -85,9 +85,9 @@ class NowRunningViewModel(
         }
     }
 
-    private val onlineList = onlineRepo.nowRunningBuses().map { onlineConns ->
-        val buses = repo.nowRunningBusDetails(onlineConns.keys, SystemClock.todayHere())
-        onlineConns
+    private val onlineList = onlineRepo.nowRunningBuses().map { liveData ->
+        val buses = repo.nowRunningBusDetails(liveData.running.keys, SystemClock.todayHere())
+        liveData.running
             .mapNotNull { [name, onlineConn] ->
                 val bus = buses[name] ?: return@mapNotNull null
                 val nextStop = bus.stops.lastOrNull { it.time == onlineConn.nextStopTime }
@@ -115,12 +115,13 @@ class NowRunningViewModel(
         }
     }.stateInViewModel(SharingStarted.WhileSubscribed(stopTimeout = 5.seconds), null)
 
-    // TODO: Find vehicle from endpoint
-    private val offlineList = repo.nowRunning.map { busNames ->
+    private val offlineList = repo.nowRunning.combine(onlineRepo.nowRunningBuses()) { busNames, liveData ->
         repo.nowRunningBusDetails(busNames, SystemClock.todayHere()).values
             .map { bus ->
                 val [indexOnLine, nextStop] = bus.stops.withIndex().find { SystemClock.timeHere() < it.value.time } ?: bus.stops.withIndex()
                     .last()
+                val offlineConn = liveData.notRunning[bus.sequence]
+                val vehiclePlate = offlineConn?.vehicle
                 RunningConnPlus(
                     busName = bus.busName,
                     nextStopName = nextStop.name,
@@ -130,8 +131,8 @@ class NowRunningViewModel(
                     direction = bus.direction,
                     lineNumber = bus.lineNumber,
                     destination = repo.middleDestination(bus.lineNumber, bus.stops.map { it.name }, indexOnLine) ?: bus.stops.last().name,
-                    vehiclePlate = null,
-                    vehicleNumber = null,
+                    vehiclePlate = vehiclePlate,
+                    vehicleNumber = vehiclePlate?.let(repo::vehicleNumber),
                     sequence = bus.sequence,
                 )
             }
@@ -187,7 +188,8 @@ private fun resultListLine(list: List<RunningConnPlus>) = list
 
 private fun resultListRegN(list: List<RunningConnPlus>) = list
     .sortedWith(
-        compareBy { it.vehicleNumber ?: it.vehiclePlate }
+        compareBy<RunningConnPlus> { it.vehicleNumber }
+            .thenBy { it.vehiclePlate },
     )
     .map(RunningConnPlus::toRunningVehicle)
 

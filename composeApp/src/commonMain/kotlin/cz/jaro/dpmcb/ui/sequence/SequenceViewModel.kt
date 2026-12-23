@@ -84,6 +84,7 @@ class SequenceViewModel(
                     timeCodes = filterTimeCodesAndMakeReadable(bus.uniqueTimeCodes),
                     fixedCodes = filterFixedCodesAndMakeReadable(bus.uniqueFixedCodes, bus.uniqueTimeCodes),
                     lineCode = bus.uniqueValidity?.let { validityString(it) } ?: "",
+                    stopDelays = null,
                 )
             },
             runsToday = runsAt(timeCodes = sequence.commonTimeCodes, fixedCodes = sequence.commonFixedCodes, date = params.date),
@@ -97,10 +98,10 @@ class SequenceViewModel(
         )
     }.asFlow()
 
-    private val nowRunningOnlineConn = combine(info, onlineRepo.nowRunningBuses()) { info, onlineConns ->
+    private val nowRunningOnlineConn = combine(info, onlineRepo.nowRunningBuses()) { info, liveData ->
         if (params.date != SystemClock.todayHere()) return@combine null
         if (info !is SequenceState.OK) return@combine null
-        val onlineConn = onlineConns.entries.find { onlineConn -> onlineConn.key in info.buses.map { it.busName } }
+        val onlineConn = liveData.running.entries.find { onlineConn -> onlineConn.key in info.buses.map { it.busName } }
         if (onlineConn?.value?.delay == null) return@combine null
         return@combine onlineConn
     }
@@ -154,14 +155,19 @@ class SequenceViewModel(
         traveledSegments + (passed.inWholeSeconds / length.inWholeSeconds.toFloat()).coerceAtMost(1F)
     }
 
+    val sequenceDelays =
+        onlineRepo.sequenceDelays(params.date, params.sequence)
+            .stateInViewModel(SharingStarted.WhileSubscribed(5_000), null)
+
     val state = combine(
         info,
         traveledSegments,
         lineHeight,
         nowRunningOnlineConn,
-    ) { info, traveledSegments, lineHeight, onlineConn ->
+        sequenceDelays,
+    ) { info, traveledSegments, lineHeight, onlineConn, delays ->
         if (info !is SequenceState.OK) return@combine info
-        val vehiclePlate = onlineConn?.value?.vehicle
+        val vehiclePlate = onlineConn?.value?.vehicle ?: delays?.vehicle
         info.copy(
             vehiclePlate = vehiclePlate,
             vehicleNumber = vehiclePlate?.let(repo::vehicleNumber),
@@ -180,7 +186,8 @@ class SequenceViewModel(
                     ),
                     buses = info3.buses.map {
                         it.copy(
-                            isRunning = it.busName == onlineConn.key
+                            isRunning = it.busName == onlineConn.key,
+                            stopDelays = delays?.delays?.get(it.busName),
                         )
                     },
                 )

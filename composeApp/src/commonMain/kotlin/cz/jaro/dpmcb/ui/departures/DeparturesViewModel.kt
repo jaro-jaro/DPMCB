@@ -22,6 +22,9 @@ import cz.jaro.dpmcb.data.helperclasses.stateInViewModel
 import cz.jaro.dpmcb.data.helperclasses.timeHere
 import cz.jaro.dpmcb.data.helperclasses.todayHere
 import cz.jaro.dpmcb.data.helperclasses.truncatedToMinutes
+import cz.jaro.dpmcb.data.jikord.LiveData
+import cz.jaro.dpmcb.data.jikord.OfflineConn
+import cz.jaro.dpmcb.data.jikord.OnlineConn
 import cz.jaro.dpmcb.data.lineTraction
 import cz.jaro.dpmcb.data.realtions.StopType
 import cz.jaro.dpmcb.data.tuples.Quadruple
@@ -110,9 +113,9 @@ class DeparturesViewModel(
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val onlineConns = info
+    private val dataFromMap = info
         .flatMapConcat { info ->
-            if (info.date == SystemClock.todayHere()) onlineRepo.nowRunningBuses() else flowOf(emptyMap())
+            if (info.date == SystemClock.todayHere()) onlineRepo.nowRunningBuses() else flowOf(LiveData())
         }
 
     private val date = info.map { it.date }.distinctUntilChanged()
@@ -122,21 +125,25 @@ class DeparturesViewModel(
     }.distinctUntilChanged()
 
     private val departuresWithOnline =
-        departures.combine(onlineConns, date) { departures, onlineConns, date ->
+        departures.combine(dataFromMap, date) { departures, dataFromMap, date ->
             departures
-                .map {
-                    it to if (date == SystemClock.todayHere()) onlineConns[it.busName] else null
+                .map { departure ->
+                    departure to if (date != SystemClock.todayHere()) null else
+                        dataFromMap.running[departure.busName]
+                            ?: dataFromMap.notRunning[departure.sequence]
+                            ?: dataFromMap.running.values.find { it.sequence == departure.sequence }?.vehicle?.let(::OfflineConn)
                 }
         }.distinctUntilChanged()
 
-    // TODO: Maybe extend delays/vehicles to not running busses (future+past)
+    // TODO: Maybe extend delays to not running busses (future+past)
     private val list = combine(departuresWithOnline, date) { departures, date ->
         departures
-            .map { [stop, onlineConn] ->
+            .map { [stop, connFromMap] ->
                 val busStops = stop.busStops
                 val stopNames = busStops.map { it.name }
 
                 val thisStopIndex = busStops.indexOfFirst { it.stopIndexOnLine == stop.stopIndexOnLine }
+                val onlineConn = connFromMap as? OnlineConn
                 val currentNextStop = onlineConn?.nextStopTime?.let { nextStopTime ->
                     busStops
                         .findLast { it.time == nextStopTime }
@@ -152,7 +159,7 @@ class DeparturesViewModel(
 
                 val destination = repo.middleDestination(stop.line, stopNames, thisStopIndex)
                 val lineTraction = repo.lineTraction(stop.line, stop.vehicleType)
-                val vehiclePlate = onlineConn?.vehicle
+                val vehiclePlate = connFromMap?.vehicle
                 DepartureState(
                     destination = destination ?: stopNames.last(),
                     lineNumber = stop.line,
