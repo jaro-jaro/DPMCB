@@ -1,8 +1,8 @@
 [versions]
 # b: 0=alpha, 1=beta, 2=pre, 3=RC, 9=release
 #                 Mmmppbvv
-appVersionCode = "10800014"
-appVersionName = "1.8.0-alpha.14"
+appVersionCode = "10800015"
+appVersionName = "1.8.0-alpha.15"
 #                 M.m.p-b    .v
 android-compileSdk = "37"
 android-compileSdkMinor = "1"
