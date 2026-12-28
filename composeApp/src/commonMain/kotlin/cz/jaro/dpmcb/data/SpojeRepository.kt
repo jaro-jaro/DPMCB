@@ -2,22 +2,6 @@ package cz.jaro.dpmcb.data
 
 import cz.jaro.dpmcb.data.database.SpojeDataSource
 import cz.jaro.dpmcb.data.database.SpojeQueries
-import cz.jaro.dpmcb.data.types.BusName
-import cz.jaro.dpmcb.data.types.LongLine
-import cz.jaro.dpmcb.data.types.Platform
-import cz.jaro.dpmcb.data.types.SequenceCode
-import cz.jaro.dpmcb.data.types.SequenceGroup
-import cz.jaro.dpmcb.data.types.ShortLine
-import cz.jaro.dpmcb.data.types.div
-import cz.jaro.dpmcb.data.types.generic
-import cz.jaro.dpmcb.data.types.invalid
-import cz.jaro.dpmcb.data.types.isInvalid
-import cz.jaro.dpmcb.data.types.line
-import cz.jaro.dpmcb.data.types.modifiers
-import cz.jaro.dpmcb.data.types.part
-import cz.jaro.dpmcb.data.types.Direction
-import cz.jaro.dpmcb.data.types.TimeCodeType.DoesNotRun
-import cz.jaro.dpmcb.data.types.withPart
 import cz.jaro.dpmcb.data.generated.Validity
 import cz.jaro.dpmcb.data.helperclasses.IO
 import cz.jaro.dpmcb.data.helperclasses.SystemClock
@@ -48,6 +32,22 @@ import cz.jaro.dpmcb.data.realtions.sequence.InterBusOfSequence
 import cz.jaro.dpmcb.data.realtions.sequence.Sequence
 import cz.jaro.dpmcb.data.realtions.timetable.BusInTimetable
 import cz.jaro.dpmcb.data.tuples.Quadruple
+import cz.jaro.dpmcb.data.types.BusName
+import cz.jaro.dpmcb.data.types.Direction
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.Platform
+import cz.jaro.dpmcb.data.types.SequenceCode
+import cz.jaro.dpmcb.data.types.SequenceGroup
+import cz.jaro.dpmcb.data.types.ShortLine
+import cz.jaro.dpmcb.data.types.TimeCodeType.DoesNotRun
+import cz.jaro.dpmcb.data.types.div
+import cz.jaro.dpmcb.data.types.generic
+import cz.jaro.dpmcb.data.types.invalid
+import cz.jaro.dpmcb.data.types.isInvalid
+import cz.jaro.dpmcb.data.types.line
+import cz.jaro.dpmcb.data.types.modifiers
+import cz.jaro.dpmcb.data.types.part
+import cz.jaro.dpmcb.data.types.withPart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
@@ -95,11 +95,16 @@ class SpojeRepository(
         if (tablesByDate.isEmpty()) return@withCache null
         if (tablesByDate.size == 1) return@withCache tablesByDate.first().tab
 
-        val tablesByDateAndRestriction =
-            if (tablesByDate.none { it.hasRestriction }) tablesByDate
-            else tablesByDate.filter { it.hasRestriction }
+        val latestStartDate = tablesByDate.maxOf { it.validFrom }
 
-        tablesByDateAndRestriction.maxBy { it.validFrom }.tab
+        val tablesByStartDate = tablesByDate.filter { it.validFrom == latestStartDate }
+
+        if (tablesByStartDate.isEmpty()) return@withCache null
+        if (tablesByStartDate.size == 1) return@withCache tablesByStartDate.first().tab
+
+        val tablesByRestriction = tablesByStartDate.filter { it.hasRestriction }
+
+        tablesByRestriction.firstOrNull()?.tab
     }
 
     private val groupsOfSequence = scope.async { q().seqGroupsPerSequence() }
