@@ -1,6 +1,5 @@
 package cz.jaro.dpmcb.ui.timetable
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
@@ -44,9 +43,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import cz.jaro.dpmcb.data.AppState
-import cz.jaro.dpmcb.data.types.toShortLine
 import cz.jaro.dpmcb.data.helperclasses.onSecondaryClick
+import cz.jaro.dpmcb.data.helperclasses.two
 import cz.jaro.dpmcb.data.realtions.timetable.BusInTimetable
+import cz.jaro.dpmcb.data.types.toShortLine
 import cz.jaro.dpmcb.data.viewModel
 import cz.jaro.dpmcb.ui.common.DateSelector
 import cz.jaro.dpmcb.ui.main.DrawerAction
@@ -109,10 +109,25 @@ fun TimetableScreen(
 
         Text(
             text = if (state !is TimetableState.Success) "${state.stop}: ${state.platform}"
-            else "${state.stop}: ${state.platform} (-> ${state.endStops})",
+            else "${state.stop}: ${state.platform} (-> ${state.mainDestinations.joinToString(" / ")})",
             fontSize = 20.sp,
             color = MaterialTheme.colorScheme.primary,
         )
+
+        if (state is TimetableState.Success) {
+            state.letters.forEach { [letter, desc] ->
+                Row {
+                    Text(
+                        text = letter.toString(),
+                        color = MaterialTheme.colorScheme.tertiary,
+                    )
+                    Text(
+                        text = desc,
+                        Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -168,7 +183,6 @@ fun TimetableScreen(
 }
 
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ColumnScope.DepartureRow(
     onEvent: (TimetableEvent) -> Unit,
@@ -186,7 +200,7 @@ fun ColumnScope.DepartureRow(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Normal
             )
-        result.forEach { (departure, busName, destination) ->
+        result.forEach { (departure, busName, destination, letter) ->
             var showDropDown by rememberSaveable { mutableStateOf(false) }
             DropdownMenu(
                 expanded = showDropDown,
@@ -228,10 +242,19 @@ fun ColumnScope.DepartureRow(
                     .requiredSizeIn(minHeight = 48.dp, minWidth = 48.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = departure.minute.let { if ("$it".length <= 1) "0$it" else "$it" },
-                    fontSize = 20.sp,
-                )
+                Row(
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Text(
+                        text = departure.minute.two(),
+                        fontSize = 20.sp,
+                    )
+                    Text(
+                        text = letter?.toString() ?: "",
+                        color = MaterialTheme.colorScheme.tertiary,
+                        lineHeight = MaterialTheme.typography.bodyMedium.fontSize,
+                    )
+                }
             }
         }
     }

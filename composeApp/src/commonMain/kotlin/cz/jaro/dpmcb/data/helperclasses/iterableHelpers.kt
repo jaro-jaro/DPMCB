@@ -100,3 +100,11 @@ fun <T> Sequence<T>.nthOrNull(n: Int, predicate: (T) -> Boolean): T? {
         if (predicate(item) && ++index == n) return item
     return null
 }
+
+fun <T> List<List<T>>.transpose(): List<List<T?>> {
+    if (isEmpty()) return emptyList()
+    val length = maxOf { it.size }
+    return List(length) { i ->
+        map { it.getOrNull(i) }
+    }
+}

@@ -7,4 +7,5 @@ data class BusInTimetable(
     val departure: LocalTime,
     val busName: BusName,
     val destination: String,
+    val letter: Char?,
 )
