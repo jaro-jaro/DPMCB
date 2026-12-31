@@ -16,4 +16,6 @@ data class BusInSequence(
     val timeCodes: List<String>,
     val fixedCodes: List<String>,
     val lineCode: String,
+    val lineInfo: String,
+    val operatorInfo: String,
 )

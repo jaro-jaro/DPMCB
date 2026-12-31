@@ -365,6 +365,7 @@ class SpojeRepository(
             }
     }
 
+    @OptIn(ExperimentalStdlibApi::class)
     suspend fun sequence(seq: SequenceCode, date: LocalDate): Sequence? {
         val conns = q().coreBusOfSequence(seq, nowUsedGroup(date, seq).await())
             .groupBy {
@@ -388,7 +389,7 @@ class SpojeRepository(
                     it.type to it.`in`.toString()
                 }
                 InterBusOfSequence(
-                    stops.first().let {
+                    info = stops.first().let {
                         BusInfo(
                             lowFloor = it.lowFloor,
                             line = it.line,
@@ -397,7 +398,7 @@ class SpojeRepository(
                             vehicleType = it.vehicleType,
                         )
                     },
-                    noCodes.map {
+                    stops = noCodes.map {
                         BusStop(
                             time = it.time!!.atDate(date),
                             arrival = it.arrival.takeIf { a -> a != it.time }?.atDate(date),
@@ -409,9 +410,11 @@ class SpojeRepository(
                             direction = it.direction,
                         )
                     }.distinct(),
-                    timeCodes,
-                    stops.first().fixedCodes,
-                    Validity(stops.first().validFrom, stops.first().validTo),
+                    timeCodes = timeCodes,
+                    fixedCodes = stops.first().fixedCodes,
+                    validity = Validity(stops.first().validFrom, stops.first().validTo),
+                    lineInfo = stops.first().lineInfo,
+                    operatorInfo = stops.first().operatorInfo,
                 )
             }
             .sortedBy {
@@ -433,11 +436,19 @@ class SpojeRepository(
         }
 
         val commonValidity = conns.first().validity.takeIf {
-            conns.distinctBy { it.validity }.size == 1
+            conns.allEqualBy { it.validity }
         }
 
         val commonLineTraction = lineTraction(conns.first().info.line, conns.first().info.vehicleType).takeIf {
-            conns.distinctBy { lineTraction(it.info.line, it.info.vehicleType) }.size == 1
+            conns.allEqualBy { lineTraction(it.info.line, it.info.vehicleType) }
+        }
+
+        val commonLineInfo = conns.first().lineInfo.takeIf {
+            conns.allEqualBy { it.lineInfo }
+        }
+
+        val commonOperatorInfo = conns.first().operatorInfo.takeIf {
+            conns.allEqualBy { it.operatorInfo }
         }
 
         val before = buildList {
@@ -465,12 +476,16 @@ class SpojeRepository(
                         code !in commonFixedCodes
                     }.joinToString(" "),
                     uniqueValidity = it.validity.takeIf { commonValidity == null },
+                    uniqueLineInfo = it.lineInfo.takeIf { commonLineInfo == null },
+                    uniqueOperatorInfo = it.operatorInfo.takeIf { commonOperatorInfo == null },
                 )
             },
             commonTimeCodes = commonTimeCodes,
             commonFixedCodes = commonFixedCodes.joinToString(" "),
             commonValidity = commonValidity,
             commonLineTraction = commonLineTraction,
+            commonLineInfo = commonLineInfo,
+            commonOperatorInfo = commonOperatorInfo,
         )
     }
 
@@ -542,13 +557,15 @@ class SpojeRepository(
 
     init {
         scope.launch {
-            connStops().work("connStops") { size }
-            stops().work("stops") { size }
-            timeCodes().work("timeCodes") { size }
-            lines().work("lines") { size }
-            conns().work("conns") { size }
-            seqGroups().work("seqGroups") { size }
-            seqOfConns().work("seqOfConns") { size }
+            try {
+                connStops().work("connStops") { size }
+                stops().work("stops") { size }
+                timeCodes().work("timeCodes") { size }
+                lines().work("lines") { size }
+                conns().work("conns") { size }
+                seqGroups().work("seqGroups") { size }
+                seqOfConns().work("seqOfConns") { size }
+            } catch (_: Exception) {}
         }
     }
 
@@ -608,6 +625,9 @@ class SpojeRepository(
 
     suspend fun lineValidity(busName: BusName, date: LocalDate) =
         q().validity(nowUsedTable(date, busName.line()).await()!!)
+
+    suspend fun lineInfo(busName: BusName, date: LocalDate) =
+        q().lineInfo(nowUsedTable(date, busName.line()).await()!!)
 
     suspend fun doesBusExist(busName: BusName) =
         q().doesConnExist(busName.work(10)).work(11) != null

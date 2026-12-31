@@ -53,8 +53,6 @@ class SettingsViewModel(
             settings = settings,
             version = BuildKonfig.versionName,
             dataVersion = repo.versions.dataVersion,
-            sequencesVersion = repo.versions.sequencesVersion,
-            platformsVersion = repo.versions.platformsVersion,
             schemaVersion = repo.versions.schemaVersion,
             dataMetaVersion = LoadingViewModel.META_DATA_VERSION,
             isOnline = isOnline,

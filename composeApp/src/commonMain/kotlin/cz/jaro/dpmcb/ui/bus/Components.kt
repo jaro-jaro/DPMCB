@@ -469,7 +469,8 @@ fun ColumnScope.CodesAndShare(
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-fun ColumnScope.CodesAndShare(
+context(_: ColumnScope)
+fun CodesAndShare(
     state: BusState.Exists,
     graphicsLayerWhole: GraphicsLayer,
     graphicsLayerPart: GraphicsLayer,
@@ -517,6 +518,9 @@ fun ColumnScope.CodesAndShare(
             Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Text(state.lineCode, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.height(8.dp))
+        Text(state.lineInfo, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        Text(state.operatorInfo, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 

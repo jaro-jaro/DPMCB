@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS Line (
     validFrom TEXT AS LocalDate NOT NULL,
     validTo TEXT AS LocalDate NOT NULL,
     shortNumber INTEGER AS ShortLine NOT NULL,
+    info TEXT NOT NULL,
+    operatorInfo TEXT NOT NULL,
     PRIMARY KEY(tab)
 );
 CREATE TABLE IF NOT EXISTS Conn (

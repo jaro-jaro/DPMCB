@@ -180,7 +180,7 @@ class LoadingViewModel(
 
         val onlineVersions = withTimeoutOrNull(3.seconds) {
             manager.getVersions()
-        } ?: Versions(-2, -2, -2, -2)
+        } ?: Versions(-2, -2)
 
         return localVersions.zipAny(onlineVersions) { v1, v2 -> v1 < v2 }
     }
@@ -228,48 +228,41 @@ class LoadingViewModel(
         val newVersions = manager.getVersions()
         val willUpdateData = force || currentVersions.dataVersion < newVersions.dataVersion
         val willUpdateSchema = force || supportsLineDiagram() && currentVersions.schemaVersion < newVersions.schemaVersion
-        val willUpdateSequences = force || currentVersions.sequencesVersion < newVersions.sequencesVersion
-        val willUpdatePlatforms = force || currentVersions.platformsVersion < newVersions.platformsVersion
         println("currentVersions" to currentVersions)
         println("newVersions" to newVersions)
         println("willUpdateData" to willUpdateData)
         println("willUpdateSchema" to willUpdateSchema)
-        println("willUpdateSequences" to willUpdateSequences)
-        println("willUpdatePlatforms" to willUpdatePlatforms)
 
         val steps = 2 + listOf(
             willUpdateData,
+            willUpdateData,
+            willUpdateData,
             willUpdateSchema,
-            willUpdateSequences,
-            willUpdatePlatforms,
         ).count()
 
-        val connStops: MutableList<ConnStop> = repo.connStops().toMutableList()
-        val stops: MutableList<Stop> = repo.stops().toMutableList()
-        val timeCodes: MutableList<TimeCode> = repo.timeCodes().toMutableList()
-        val lines: MutableList<Line> = repo.lines().toMutableList()
-        val conns: MutableList<Conn> = repo.conns().toMutableList()
-        val seqOfConns: MutableList<SeqOfConn> = repo.seqOfConns().toMutableList()
-        val seqGroups: MutableList<SeqGroup> = repo.seqGroups().toMutableList()
+        val connStops = mutableListOf<ConnStop>()
+        val stops = mutableListOf<Stop>()
+        val timeCodes = mutableListOf<TimeCode>()
+        val lines = mutableListOf<Line>()
+        val conns = mutableListOf<Conn>()
+        val seqOfConns = mutableListOf<SeqOfConn>()
+        val seqGroups = mutableListOf<SeqGroup>()
         var loadedData = DownloadedData(versions = currentVersions).work()
 
         state.value = LoadingState.Loading(
             infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nOdstraňování starých dat (${step++}/$steps)"
         )
 
-        repo.dropAllTables()
-        repo.createTables()
-
-        if (willUpdateSequences) {
-            seqOfConns.clear()
-            seqGroups.clear()
+        if (willUpdateData) {
+            repo.dropAllTables()
+            repo.createTables()
 
             state.value = LoadingState.Loading(
                 infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nStahování kurzů (${step++}/$steps)",
                 progress = null,
             )
 
-            val (version, sequences) = manager.getSequences(downloadProgress)
+            (val _ = version, val sequences) = manager.getSequences(downloadProgress)
 
             sequences.extractSequences()
                 .let { [groups, sequences] ->
@@ -288,37 +281,25 @@ class LoadingViewModel(
                 linesTraction = sequences.lineTraction,
                 sequenceConnections = sequences.sequenceConnections,
                 sequenceTypes = sequences.sequenceTypes,
-                versions = loadedData.versions.copy(
-                    sequencesVersion = version,
-                ),
             )
         }
 
         repo.refreshSettings()
 
-        if (willUpdatePlatforms) {
+        if (willUpdateData) {
             state.value = LoadingState.Loading(
                 infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nStahování stanovišť (${step++}/$steps)",
                 progress = null,
             )
 
-            val (version, platforms) = manager.getPlatforms(downloadProgress)
+            (val _ = version, val platforms) = manager.getPlatforms(downloadProgress)
 
             loadedData = loadedData.copy(
                 rawPlatforms = platforms,
-                versions = loadedData.versions.copy(
-                    platformsVersion = version,
-                ),
             )
         }
 
         if (willUpdateData) {
-            connStops.clear()
-            stops.clear()
-            timeCodes.clear()
-            lines.clear()
-            conns.clear()
-
             state.value = LoadingState.Loading(
                 infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nStahování dat (${step++}/$steps)",
                 progress = null,
@@ -384,29 +365,37 @@ class LoadingViewModel(
             infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nUkládání ($step/$steps)",
         )
 
-        println(conns)
-        println(lines)
-        println(stops)
-        println(connStops)
-        println(timeCodes)
-        println(seqOfConns)
-        println(seqGroups)
+        if (willUpdateData) {
+            conns.work("conns")
+            lines.work("lines")
+            stops.work("stops")
+            connStops.work("connStops")
+            timeCodes.work("timeCodes")
+            seqOfConns.work("seqOfConns")
+            seqGroups.work("seqGroups")
 
-        repo.write(
-            connStops = connStops.distinctBy { Triple(it.tab, it.connNumber, it.stopIndexOnLine) },
-            stops = stops.distinctBy { it.tab to it.stopNumber },
-            timeCodes = timeCodes.distinctBy { Quadruple(it.tab, it.code, it.connNumber, it.termIndex) },
-            lines = lines.distinctBy { it.tab },
-            conns = conns.distinctBy { it.tab to it.connNumber },
-            seqOfConns = seqOfConns.distinctBy { Quadruple(it.line, it.connNumber, it.sequence, it.seqGroup) },
-            seqGroups = seqGroups.distinctBy { it.seqGroup },
-            data = loadedData,
-        ) { progress, label, groupProgress ->
-            state.value = LoadingState.Loading(
-                infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nUkládání ($label – ${groupProgress.times(100).roundToInt()} %)",
-                progress = progress,
-            )
-        }
+            repo.write(
+                connStops = connStops.distinctBy { Triple(it.tab, it.connNumber, it.stopIndexOnLine) },
+                stops = stops.distinctBy { it.tab to it.stopNumber },
+                timeCodes = timeCodes.distinctBy { Quadruple(it.tab, it.code, it.connNumber, it.termIndex) },
+                lines = lines.distinctBy { it.tab },
+                conns = conns.distinctBy { it.tab to it.connNumber },
+                seqOfConns = seqOfConns.distinctBy { Quadruple(it.line, it.connNumber, it.sequence, it.seqGroup) },
+                seqGroups = seqGroups.distinctBy { it.seqGroup },
+                data = loadedData,
+            ) { progress, label, groupProgress ->
+                state.value = LoadingState.Loading(
+                    infoText = "Aktualizování jízdních řádů.\nTato akce může trvat několik minut.\n$backgroundInfo\nUkládání ($label – ${
+                        groupProgress.times(
+                            100
+                        ).roundToInt()
+                    } %)",
+                    progress = progress,
+                )
+            }
+        } else
+            repo.changeLoadedData { loadedData }
+
         state.update {
             (it as LoadingState.Loading).copy(progress = null)
         }
@@ -452,6 +441,13 @@ private suspend fun DataFile.extractData(
                         error("$type not found in the table $tab, available tables are: ${lineData.keys.joinToString()}")
                     }
                     .mapNotNull(processRow)
+            }
+
+            val infoA = processTable(TableType.Udaje) { row ->
+                row[2]
+            }
+            val operatorsA = processTable(TableType.Dopravci) { row ->
+                row[2]
             }
 
             val fixedCodesA = processTable(TableType.Pevnykod) { row ->
@@ -507,6 +503,9 @@ private suspend fun DataFile.extractData(
                 )
             }
 
+            val info = infoA.await()
+            val operators = operatorsA.await()
+
             val linesA = processTable(TableType.Linky) { row ->
                 val number = row[0].toLongLine()
                 Line(
@@ -519,6 +518,8 @@ private suspend fun DataFile.extractData(
                     validTo = row[14].toDateWeirdly(),
                     tab = tab,
                     shortNumber = number.toShortLine(),
+                    info = info[0],
+                    operatorInfo = operators[0],
                 )
             }
 
@@ -546,9 +547,6 @@ private suspend fun DataFile.extractData(
             }
 
             val _ = processTable(TableType.LinExt) {}
-            val _ = processTable(TableType.Dopravci) {}
-            val _ = processTable(TableType.Udaje) {}
-//            processTable(TableType.VerzeJDF) {}
 
             val conns = connsA.await()
 

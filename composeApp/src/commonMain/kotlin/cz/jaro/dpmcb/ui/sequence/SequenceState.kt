@@ -26,6 +26,8 @@ sealed interface SequenceState {
         val timeCodes: List<String>,
         val fixedCodes: List<String>,
         val lineCode: String,
+        val lineInfo: String,
+        val operatorInfo: String,
         val lineTraction: Traction?,
         val runsToday: Boolean,
         val height: Float,

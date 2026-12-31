@@ -1,6 +1,5 @@
 package cz.jaro.dpmcb.ui.sequence
 
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +9,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContent
@@ -47,7 +47,6 @@ import cz.jaro.dpmcb.ui.common.VehicleIcon
 import cz.jaro.dpmcb.ui.main.DrawerAction
 import cz.jaro.dpmcb.ui.main.Navigator
 import cz.jaro.dpmcb.ui.main.Route
-import kotlin.time.ExperimentalTime
 
 @Suppress("unused")
 @Composable
@@ -77,7 +76,6 @@ fun Sequence(
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalTime::class)
 @Composable
 fun SequenceScreen(
     state: SequenceState,
@@ -172,7 +170,14 @@ fun SequenceScreen(
                     state.timeCodes.forEach {
                         Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text(state.lineCode, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (state.lineCode.isNotEmpty())
+                        Text(state.lineCode, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (state.lineInfo.isNotEmpty() || state.operatorInfo.isNotEmpty())
+                        Spacer(Modifier.height(8.dp))
+                    if (state.lineInfo.isNotEmpty())
+                        Text(state.lineInfo, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    if (state.operatorInfo.isNotEmpty())
+                        Text(state.operatorInfo, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
 
                 state.before.forEach {
@@ -215,14 +220,15 @@ fun SequenceScreen(
                                 .fillMaxWidth()
                                 .padding(top = 8.dp)
                         ) {
+                            val showLine = bus.isRunning || (state.buses.none { it.isRunning } && bus.shouldBeRunning)
                             Timetable(
                                 stops = bus.stops,
                                 onEvent = onEvent.fromTimetable,
                                 onlineConnStopDelays = bus.stopDelays,
-                                nextStopIndex = null,
-                                showLine = bus.isRunning || (state.buses.none { it.isRunning } && bus.shouldBeRunning),
-                                traveledSegments = state.traveledSegments,
-                                position = state.height,
+                                nextStopIndex = if (showLine) state.traveledSegments + 1 else null,
+                                showLine = showLine,
+                                traveledSegments = if (showLine) state.traveledSegments else 0,
+                                position = if (showLine) state.height else 0F,
                                 isOnline = state.online != null,
                             )
                         }
@@ -239,7 +245,14 @@ fun SequenceScreen(
                             bus.timeCodes.forEach {
                                 Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text(bus.lineCode, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (bus.lineCode.isNotEmpty())
+                                Text(bus.lineCode, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (bus.lineInfo.isNotEmpty() || bus.operatorInfo.isNotEmpty())
+                                Spacer(Modifier.height(8.dp))
+                            if (bus.lineInfo.isNotEmpty())
+                                Text(bus.lineInfo, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            if (bus.operatorInfo.isNotEmpty())
+                                Text(bus.operatorInfo, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
