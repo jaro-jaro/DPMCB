@@ -1,6 +1,7 @@
 package cz.jaro.dpmcb.ui.sequence
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import cz.jaro.dpmcb.data.Logger
 import cz.jaro.dpmcb.data.OnlineRepository
 import cz.jaro.dpmcb.data.SpojeRepository
@@ -11,6 +12,7 @@ import cz.jaro.dpmcb.data.helperclasses.filterTimeCodesAndMakeReadable
 import cz.jaro.dpmcb.data.helperclasses.minus
 import cz.jaro.dpmcb.data.helperclasses.nowFlow
 import cz.jaro.dpmcb.data.helperclasses.nowHere
+import cz.jaro.dpmcb.data.helperclasses.operatorString
 import cz.jaro.dpmcb.data.helperclasses.plus
 import cz.jaro.dpmcb.data.helperclasses.runsAt
 import cz.jaro.dpmcb.data.helperclasses.stateInViewModel
@@ -23,6 +25,7 @@ import cz.jaro.dpmcb.data.types.toShortLine
 import cz.jaro.dpmcb.data.vehicleName
 import cz.jaro.dpmcb.data.vehicleNumber
 import cz.jaro.dpmcb.data.vehicleTraction
+import cz.jaro.dpmcb.data.work
 import cz.jaro.dpmcb.ui.common.TimetableEvent
 import cz.jaro.dpmcb.ui.common.toSimpleTime
 import cz.jaro.dpmcb.ui.main.Navigator
@@ -34,6 +37,7 @@ import kotlinx.coroutines.flow.WhileSubscribed
 import kotlinx.coroutines.flow.asFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -64,7 +68,9 @@ class SequenceViewModel(
             sequenceName = with(repo) { sequence.name.seqName() },
             timeCodes = filterTimeCodesAndMakeReadable(sequence.commonTimeCodes),
             fixedCodes = filterFixedCodesAndMakeReadable(sequence.commonFixedCodes, sequence.commonTimeCodes),
-            lineCode = sequence.commonValidity?.let { validityString(it) } ?: "",
+            lineCode = sequence.commonValidity?.let(::validityString) ?: "",
+            lineInfo = sequence.commonLineInfo ?: "",
+            operatorInfo = sequence.commonOperatorInfo?.let(::operatorString) ?: "",
             lineTraction = sequence.commonLineTraction,
             before = sequence.before.map { it to with(repo) { it.seqConnection() } },
             after = sequence.after.map { it to with(repo) { it.seqConnection() } },
@@ -83,7 +89,9 @@ class SequenceViewModel(
                     shouldBeRunning = runningBus?.info?.connName == bus.info.connName && params.date == SystemClock.todayHere() && runsToday,
                     timeCodes = filterTimeCodesAndMakeReadable(bus.uniqueTimeCodes),
                     fixedCodes = filterFixedCodesAndMakeReadable(bus.uniqueFixedCodes, bus.uniqueTimeCodes),
-                    lineCode = bus.uniqueValidity?.let { validityString(it) } ?: "",
+                    lineCode = bus.uniqueValidity?.let(::validityString) ?: "",
+                    lineInfo = bus.uniqueLineInfo ?: "",
+                    operatorInfo = bus.uniqueOperatorInfo?.let(::operatorString) ?: "",
                     stopDelays = null,
                 )
             },
@@ -117,12 +125,15 @@ class SequenceViewModel(
                 stops.first().time <= SystemClock.nowHere() && SystemClock.nowHere() <= stops.last().time
             }
 
+        info.work(runningBus, onlineConn?.value?.nextStopTime, runningBus?.stops
+            ?.indexOfLast { it.time.time == onlineConn?.value?.nextStopTime }, runningBus?.stops?.last()?.time, runningBus?.stops?.lastIndex, runningBus?.stops?.indexOfLast { it.time < now })
+
         when {
             runningBus == null -> null
             params.date != SystemClock.todayHere() -> null
             // Je na mapě
             onlineConn?.value?.nextStopTime != null -> runningBus.stops
-                .indexOfLast { it.time == onlineConn.value.nextStopTime }.coerceAtLeast(1) - 1
+                .indexOfLast { it.time.time == onlineConn.value.nextStopTime }.coerceAtLeast(1) - 1
             runningBus.stops.last().time < now -> runningBus.stops.lastIndex
             else -> runningBus.stops.indexOfLast { it.time < now }.coerceAtLeast(0)
         }
@@ -159,6 +170,24 @@ class SequenceViewModel(
         onlineRepo.sequenceDelays(params.date, params.sequence)
             .stateInViewModel(SharingStarted.WhileSubscribed(5_000), null)
 
+    init {
+        viewModelScope.launch {
+            info.collect { it.work("Loaded info") }
+        }
+        viewModelScope.launch {
+            traveledSegments.collect { it.work("Loaded traveledSegments") }
+        }
+        viewModelScope.launch {
+            lineHeight.collect { it.work("Loaded lineHeight") }
+        }
+        viewModelScope.launch {
+            nowRunningOnlineConn.collect { it.work("Loaded nowRunningOnlineConn") }
+        }
+        viewModelScope.launch {
+            sequenceDelays.collect { it.work("Loaded sequenceDelays") }
+        }
+    }
+
     val state = combine(
         info,
         traveledSegments,
@@ -166,6 +195,7 @@ class SequenceViewModel(
         nowRunningOnlineConn,
         sequenceDelays,
     ) { info, traveledSegments, lineHeight, onlineConn, delays ->
+        work("Loaded all", info, traveledSegments, lineHeight, onlineConn, delays)
         if (info !is SequenceState.OK) return@combine info
         val vehiclePlate = onlineConn?.value?.vehicle ?: delays?.vehicle
         info.copy(

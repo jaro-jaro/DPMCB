@@ -18,6 +18,8 @@ sealed interface BusState {
         val timeCodes: List<String>
         val fixedCodes: List<String>
         val lineCode: String
+        val lineInfo: String
+        val operatorInfo: String
         val deeplink: String
         val deeplink2: String
         val date: LocalDate
@@ -33,6 +35,8 @@ sealed interface BusState {
         override val timeCodes: List<String>,
         override val fixedCodes: List<String>,
         override val lineCode: String,
+        override val lineInfo: String,
+        override val operatorInfo: String,
         val sequence: SequenceCode?,
         val sequenceName: String?,
         val nextBus: BusName?,
@@ -73,6 +77,8 @@ sealed interface BusState {
         override val timeCodes: List<String>,
         override val fixedCodes: List<String>,
         override val lineCode: String,
+        override val lineInfo: String,
+        override val operatorInfo: String,
         override val deeplink: String,
         override val deeplink2: String,
         val runsNextTimeAfterToday: LocalDate?,

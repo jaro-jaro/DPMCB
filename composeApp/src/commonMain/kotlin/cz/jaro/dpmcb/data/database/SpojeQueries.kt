@@ -4,14 +4,6 @@ import app.cash.sqldelight.Query
 import app.cash.sqldelight.async.coroutines.awaitAsList
 import app.cash.sqldelight.async.coroutines.awaitAsOne
 import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
-import cz.jaro.dpmcb.data.types.BusName
-import cz.jaro.dpmcb.data.types.LongLine
-import cz.jaro.dpmcb.data.types.Platform
-import cz.jaro.dpmcb.data.types.SequenceCode
-import cz.jaro.dpmcb.data.types.SequenceGroup
-import cz.jaro.dpmcb.data.types.ShortLine
-import cz.jaro.dpmcb.data.types.Table
-import cz.jaro.dpmcb.data.types.Direction
 import cz.jaro.dpmcb.data.generated.CodesOfBus
 import cz.jaro.dpmcb.data.generated.Conn
 import cz.jaro.dpmcb.data.generated.ConnStop
@@ -27,6 +19,14 @@ import cz.jaro.dpmcb.data.realtions.departures.StopOfDeparture
 import cz.jaro.dpmcb.data.realtions.now_running.BusOfNowRunning
 import cz.jaro.dpmcb.data.realtions.now_running.BusStartEnd
 import cz.jaro.dpmcb.data.realtions.now_running.StopOfNowRunning
+import cz.jaro.dpmcb.data.types.BusName
+import cz.jaro.dpmcb.data.types.Direction
+import cz.jaro.dpmcb.data.types.LongLine
+import cz.jaro.dpmcb.data.types.Platform
+import cz.jaro.dpmcb.data.types.SequenceCode
+import cz.jaro.dpmcb.data.types.SequenceGroup
+import cz.jaro.dpmcb.data.types.ShortLine
+import cz.jaro.dpmcb.data.types.Table
 
 private suspend fun <T : Any, K, V> Query<T>.awaitGrouped(
     keySelector: (T) -> K, valueTransform: (T) -> V,
@@ -134,6 +134,9 @@ class SpojeQueries(
 
     suspend fun validity(tab: Table) =
         sq.validity(tab).awaitAsOne()
+
+    suspend fun lineInfo(tab: Table) =
+        sq.lineInfo(tab).awaitAsOne()
 
     suspend fun doesConnExist(connName: BusName) =
         sq.doesConnExist(connName).awaitAsOneOrNull()

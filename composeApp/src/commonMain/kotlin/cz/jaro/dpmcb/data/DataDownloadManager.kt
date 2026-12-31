@@ -9,6 +9,7 @@ import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
+import kotlinx.serialization.json.Json
 
 class DataDownloadManager : AutoCloseable {
     private val client = HttpClient {
@@ -41,10 +42,12 @@ class DataDownloadManager : AutoCloseable {
         return response
     }
 
+    private val json = Json { ignoreUnknownKeys = true }
+
     private suspend inline fun <reified T> getJSON(
         path: String,
         crossinline progress: (Float?) -> Unit = {},
-    ) = getObject(path, progress).bodyAsText().fromJson<T>()
+    ) = getObject(path, progress).bodyAsText().fromJson<T>(json)
 
     suspend fun getVersions() = getJSON<Versions>("versions")
     suspend fun getSequences(progress: (Float?) -> Unit) = getJSON<VersionedSequences>("sequences", progress)

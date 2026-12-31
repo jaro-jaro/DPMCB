@@ -211,7 +211,7 @@ fun SettingsScreen(
         )
     }
 
-    textItem("Aktuální verze dat: ${state.dataMetaVersion}.${state.dataVersion} (kurzy ${state.sequencesVersion}, stanoviště ${state.platformsVersion}, schéma ${state.schemaVersion})")
+    textItem("Aktuální verze dat: ${state.dataMetaVersion}.${state.dataVersion} (schéma ${state.schemaVersion})")
     textItem("Aktuální verze aplikace: ${state.version}${if (state.isDebug) "+DEBUG" else ""}")
 
     textItem("")
@@ -507,8 +507,6 @@ private fun SettingsPreview() {
                     isOnline = false,
                     isDebug = true,
                     tables = emptyList(),
-                    sequencesVersion = 1,
-                    platformsVersion = 2,
                     schemaVersion = 3,
                 )
             )

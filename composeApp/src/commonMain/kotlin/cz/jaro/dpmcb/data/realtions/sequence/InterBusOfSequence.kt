@@ -11,4 +11,6 @@ data class InterBusOfSequence(
     val timeCodes: List<RunsFromTo>,
     val fixedCodes: String,
     val validity: Validity,
+    val lineInfo: String,
+    val operatorInfo: String,
 )

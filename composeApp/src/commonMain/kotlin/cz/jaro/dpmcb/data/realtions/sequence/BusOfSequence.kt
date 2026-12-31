@@ -11,4 +11,6 @@ data class BusOfSequence(
     val uniqueTimeCodes: List<RunsFromTo>,
     val uniqueFixedCodes: String,
     val uniqueValidity: Validity?,
+    val uniqueLineInfo: String?,
+    val uniqueOperatorInfo: String?,
 )

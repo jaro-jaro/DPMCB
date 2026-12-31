@@ -1,12 +1,12 @@
 package cz.jaro.dpmcb.data.helperclasses
 
+import cz.jaro.dpmcb.data.generated.Validity
+import cz.jaro.dpmcb.data.realtions.RunsFromTo
 import cz.jaro.dpmcb.data.types.TimeCodeType
 import cz.jaro.dpmcb.data.types.TimeCodeType.DoesNotRun
 import cz.jaro.dpmcb.data.types.TimeCodeType.Runs
 import cz.jaro.dpmcb.data.types.TimeCodeType.RunsAlso
 import cz.jaro.dpmcb.data.types.TimeCodeType.RunsOnly
-import cz.jaro.dpmcb.data.generated.Validity
-import cz.jaro.dpmcb.data.realtions.RunsFromTo
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
@@ -56,6 +56,8 @@ fun filterTimeCodesAndMakeReadable(timeCodes: List<RunsFromTo>) = timeCodes.remo
     }
 
 fun validityString(validity: Validity) = "JŘ linky platí od ${validity.validFrom.asString()} do ${validity.validTo.asString()}"
+
+fun operatorString(operator: String) = "Dopravce: $operator"
 
 fun LocalDate.runsToday(fixedCodes: String) = fixedCodes
     .split(" ")

@@ -14,6 +14,7 @@ import cz.jaro.dpmcb.data.helperclasses.filterTimeCodesAndMakeReadable
 import cz.jaro.dpmcb.data.helperclasses.minus
 import cz.jaro.dpmcb.data.helperclasses.nowFlow
 import cz.jaro.dpmcb.data.helperclasses.nowHere
+import cz.jaro.dpmcb.data.helperclasses.operatorString
 import cz.jaro.dpmcb.data.helperclasses.plus
 import cz.jaro.dpmcb.data.helperclasses.stateInViewModel
 import cz.jaro.dpmcb.data.helperclasses.todayHere
@@ -59,6 +60,7 @@ class BusViewModel(
         if (!exists) return@map BusState.DoesNotExist(busName)
         val runsAt = repo.doesConnRunAt(busName)
         val validity = repo.lineValidity(busName, date)
+        val info = repo.lineInfo(busName, date)
         val serializedDate = localDateTypePair.second.serializeAsValue(date)
         if (!runsAt(date)) {
             val [timeCodes, fixedCodes] = repo.codes(busName, date)
@@ -70,6 +72,8 @@ class BusViewModel(
                 timeCodes = filterTimeCodesAndMakeReadable(timeCodes),
                 fixedCodes = filterFixedCodesAndMakeReadable(fixedCodes, timeCodes),
                 lineCode = validityString(validity),
+                lineInfo = info.lineInfo,
+                operatorInfo = info.operatorInfo,
                 deeplink = "${APP_URL}bus/$serializedDate/$busName",
                 deeplink2 = "${APP_URL}bus/T/$busName",
             )
@@ -89,6 +93,8 @@ class BusViewModel(
             timeCodes = filterTimeCodesAndMakeReadable(bus.timeCodes),
             fixedCodes = filterFixedCodesAndMakeReadable(bus.fixedCodes, bus.timeCodes),
             lineCode = validityString(validity),
+            lineInfo = info.lineInfo,
+            operatorInfo = operatorString(info.operatorInfo),
             deeplink = "${APP_URL}bus/$serializedDate/$busName",
             deeplink2 = "${APP_URL}bus/T/$busName",
             restriction = restriction,
@@ -163,7 +169,7 @@ class BusViewModel(
             nextStopTime = onlineConn?.nextStopTime,
             stopDelays = onlineDelays?.delays ?: listOf(),
             vehiclePlate = onlineConn?.vehicle,
-        ).also(::println)
+        )
     }
         .flowOn(Dispatchers.IO)
         .stateInViewModel(SharingStarted.WhileSubscribed(5_000), null)

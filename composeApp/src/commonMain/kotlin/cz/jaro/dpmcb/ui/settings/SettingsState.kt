@@ -10,8 +10,6 @@ data class SettingsState(
     val settings: Settings?,
     val version: String,
     val dataVersion: Int,
-    val sequencesVersion: Int,
-    val platformsVersion: Int,
     val schemaVersion: Int,
     val dataMetaVersion: Int,
     val isOnline: Boolean,

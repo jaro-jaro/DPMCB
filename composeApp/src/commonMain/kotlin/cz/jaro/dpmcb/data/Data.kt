@@ -67,22 +67,16 @@ data class GroupValidity(
 data class Versions(
     val dataVersion: Int,
     val schemaVersion: Int,
-    val sequencesVersion: Int,
-    val platformsVersion: Int,
 )
 
 inline fun Versions.any(predicate: (Int) -> Boolean) = listOf(
     dataVersion,
     schemaVersion,
-    sequencesVersion,
-    platformsVersion,
 ).any(predicate)
 
 inline fun Versions.zipAny(other: Versions, predicate: (Int, Int) -> Boolean) = listOf(
     dataVersion to other.dataVersion,
     schemaVersion to other.schemaVersion,
-    sequencesVersion to other.sequencesVersion,
-    platformsVersion to other.platformsVersion,
 ).any { [v1, v2] -> predicate(v1, v2) }
 
 typealias DataFile = Map<Table, Map<TableType, List<List<String>>>>
@@ -108,7 +102,7 @@ data class VersionedPlatforms(
 
 @Serializable
 data class DownloadedData(
-    val versions: Versions = Versions(-1, -1, -1, -1),
+    val versions: Versions = Versions(-1, -1),
     val rawPlatforms: PlatformsFile = emptyMap(),
     val dividedSequencesWithMultipleBuses: DividedSequencesWithMultipleBuses = emptyList(),
     val linesTraction: LineTraction = emptyMap(),
