@@ -30,7 +30,8 @@ import cz.jaro.dpmcb.data.realtions.now_running.NowRunning
 import cz.jaro.dpmcb.data.realtions.sequence.BusOfSequence
 import cz.jaro.dpmcb.data.realtions.sequence.InterBusOfSequence
 import cz.jaro.dpmcb.data.realtions.sequence.Sequence
-import cz.jaro.dpmcb.data.realtions.timetable.BusInTimetable
+import cz.jaro.dpmcb.data.realtions.timetable.InterBusInTimetable
+import cz.jaro.dpmcb.data.realtions.timetable.InterBusInTimetableStop
 import cz.jaro.dpmcb.data.tuples.Quadruple
 import cz.jaro.dpmcb.data.types.BusName
 import cz.jaro.dpmcb.data.types.Direction
@@ -247,28 +248,24 @@ class SpojeRepository(
                             stopNames.indexOf(destination ?: stops.last().stopName),
                             stop.platform!!,
                             if (destination != null) Direction.NEGATIVE else stops.first().direction,
-                        ).work<Quadruple<String, Int, Platform, Direction>>(stop.connName, stop.stopIndexOnLine)
+                        )
                     }
             }
             .sortedBy { it.second }
-            .work<List<Quadruple<String, Int, Platform, Direction>>>()
-            .map { Triple(it.first, it.third, it.fourth) }
-            .let { endStops ->
+            .groupBy({ [_, _, platform, direction] -> platform to direction }, { [stop] -> stop })
+            .mapValues { [_, endStops] ->
                 val total = endStops.count().toFloat()
-                endStops.countMembers()
-                    .mapValues { [_, count] ->
-                        count / total
-                    }
-                    .filterValues {
-                        it >= .1F
-                    }
-                    .keys
-                    .groupBy({ [_, platform, direction] -> platform to direction }, { [stop] -> stop })
-                    .entries
-                    .sortedBy { it.key.second }
-                    .sortedBy { it.key.first }
-                    .toMap()
+                val percentages = endStops.countMembers().mapValues { [_, count] -> count / total }
+                println(percentages)
+                val majority = percentages.entries
+                    .find { it.value > .66F }?.key
+                if (majority != null) listOf(majority)
+                else percentages.filterValues { it >= .2F }.keys.toList()
             }
+            .entries
+            .sortedBy { it.key.second }
+            .sortedBy { it.key.first }
+            .toMap()
     }
 
     val platformsOfStop = withCache(scope) {
@@ -302,7 +299,7 @@ class SpojeRepository(
         platform: Platform,
         direction: Direction,
         date: LocalDate,
-    ): Set<BusInTimetable> {
+    ): Set<InterBusInTimetable> {
         val isOneWay = isOneWay(line)
         return q().connStopsOnLineOnPlatformInDirection(
             stop = thisStop,
@@ -321,8 +318,8 @@ class SpojeRepository(
                 )
             }
             .flatMap { [busName, codes] ->
-                val stops = codes.map { Triple(it.stopName, it.time, it.platform) }.distinct()
-                val middleDestination = if (isOneWay) findMiddleStop(stops.map { it.first }) else null
+                val stops = codes.map { InterBusInTimetableStop(it.stopName, it.time, it.platform) }.distinct()
+                val middleDestination = if (isOneWay) findMiddleStop(stops.map { it.stopName }) else null
 
                 val stopsOnThisPart = if (middleDestination == null) stops
                 else when (direction) {
@@ -331,14 +328,15 @@ class SpojeRepository(
                 }
 
                 stopsOnThisPart
-                    .filter { [stopName, _, stopPlatform] ->
+                    .filter { (val stopName, val stopPlatform = platform) ->
                         stopName == thisStop && stopPlatform == platform
                     }
-                    .map { [_, time] ->
-                        BusInTimetable(
+                    .map { (val time) ->
+                        InterBusInTimetable(
                             departure = time!!,
                             busName = busName,
-                            destination = middleDestination?.name.takeIf { direction == NEGATIVE } ?: stops.last().first,
+                            destination = middleDestination?.name.takeIf { direction == NEGATIVE } ?: stops.last().stopName,
+                            stops = stops,
                         )
                     }
             }

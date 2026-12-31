@@ -1,8 +1,8 @@
 package cz.jaro.dpmcb.ui.timetable
 
+import cz.jaro.dpmcb.data.realtions.timetable.BusInTimetable
 import cz.jaro.dpmcb.data.types.LongLine
 import cz.jaro.dpmcb.data.types.Platform
-import cz.jaro.dpmcb.data.realtions.timetable.BusInTimetable
 import kotlinx.datetime.LocalDate
 
 sealed interface TimetableState {
@@ -18,7 +18,8 @@ sealed interface TimetableState {
     ) : TimetableState
     data class Success(
         val data: List<BusInTimetable>,
-        val endStops: String,
+        val letters: List<Pair<Char, String>>,
+        val mainDestinations: List<String>,
         override val date: LocalDate,
         override val lineNumber: LongLine,
         override val stop: String,

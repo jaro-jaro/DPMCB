@@ -5,13 +5,15 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.ViewModel
 import cz.jaro.dpmcb.data.Logger
 import cz.jaro.dpmcb.data.SpojeRepository
+import cz.jaro.dpmcb.data.helperclasses.IO
+import cz.jaro.dpmcb.data.helperclasses.launch
+import cz.jaro.dpmcb.data.helperclasses.normalize
+import cz.jaro.dpmcb.data.helperclasses.removeNSM
+import cz.jaro.dpmcb.data.helperclasses.stateInViewModel
 import cz.jaro.dpmcb.data.types.LongLine
 import cz.jaro.dpmcb.data.types.Platform
 import cz.jaro.dpmcb.data.types.StopName
 import cz.jaro.dpmcb.data.types.toShortLine
-import cz.jaro.dpmcb.data.helperclasses.IO
-import cz.jaro.dpmcb.data.helperclasses.launch
-import cz.jaro.dpmcb.data.helperclasses.stateInViewModel
 import cz.jaro.dpmcb.ui.common.ChooserResult
 import cz.jaro.dpmcb.ui.main.Navigator
 import cz.jaro.dpmcb.ui.main.Route
@@ -132,8 +134,6 @@ class ChooserViewModel(
         is ChooserEvent.ClickedOnListItem -> done(e.item)
     }
 
-    private fun String.removeNSM() = normalize().replace("[ˇ'°]".toRegex(), "")
-
     private fun done(
         result: Item,
     ) = when (params.type) {
@@ -223,21 +223,3 @@ class ChooserViewModel(
     val state =
         list.map(::ChooserState).stateInViewModel(SharingStarted.WhileSubscribed(5_000), ChooserState())
 }
-
-private fun String.normalize() = this
-    .replace("ě", "eˇ")
-    .replace("š", "sˇ")
-    .replace("č", "cˇ")
-    .replace("ř", "rˇ")
-    .replace("ž", "zˇ")
-    .replace("ý", "y'")
-    .replace("á", "a'")
-    .replace("í", "i'")
-    .replace("é", "e'")
-    .replace("ó", "o'")
-    .replace("ů", "u°")
-    .replace("ú", "u'")
-    .replace("ď", "dˇ")
-    .replace("ǧ", "gˇ")
-    .replace("ň", "nˇ")
-    .replace("ť", "tˇ")
